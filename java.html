@@ -1,0 +1,1905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Suvaid Dawar">
+<title>Java Visualizer by Suvaid Dawar</title>
+<style>
+  :root {
+    --bg:#f3f5f8; --panel:#ffffff; --ink:#15202b; --muted:#5d6c7c; --line:#d5dde6;
+    --accent:#0e7c66; --tint:#d8f0ea; --warn:#b3261e; --warnbg:#fde8e6; --code:#f8fafc;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    color-scheme: light;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#0e1621; --panel:#16212e; --ink:#e6edf4; --muted:#93a3b5; --line:#2a3a4d;
+      --accent:#3fd0aa; --tint:#1b3b38; --warn:#ff8a80; --warnbg:#3a1e1e; --code:#111b27;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0e1621; --panel:#16212e; --ink:#e6edf4; --muted:#93a3b5; --line:#2a3a4d;
+    --accent:#3fd0aa; --tint:#1b3b38; --warn:#ff8a80; --warnbg:#3a1e1e; --code:#111b27;
+    color-scheme: dark;
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+  [hidden] { display: none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 14px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .by { font-size: 15px; color: var(--ink); font-weight: 600; margin: 0 0 12px; }
+  .foot { text-align: center; margin: 18px 0 6px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+  label { font-size:13px; color:var(--muted); }
+  select, button, textarea { font: inherit; color: var(--ink); }
+  select { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:8px; margin-left:6px; }
+  textarea { width:100%; box-sizing:border-box; margin-top:10px; min-height:300px; resize:vertical;
+    background:var(--code); border:1px solid var(--line); border-radius:8px; padding:10px;
+    font: 13px/1.5 var(--mono); tab-size: 4; }
+  button { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:0 14px; min-height:42px; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  :root[data-theme="dark"] button.primary { color:#08201a; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { color:#08201a; } }
+  button:disabled { opacity:.45; cursor:default; }
+  .note { font-size:12.5px; color:var(--muted); line-height:1.5; margin:10px 0 0; }
+  .err { background:var(--warnbg); color:var(--warn); border-radius:8px; padding:10px; margin-top:10px; font-size:13.5px; white-space:pre-wrap; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .bar input[type=range] { flex:1 1 120px; accent-color: var(--accent); }
+  .info { font-size:13px; color:var(--muted); margin-bottom:10px; }
+  .code { max-height:210px; overflow:auto; position:relative; background:var(--code); border:1px solid var(--line);
+    border-radius:10px; font:13px/1.55 var(--mono); padding:6px 0; margin-bottom:12px; }
+  .ln { display:flex; white-space:pre; padding:0 10px; width:max-content; min-width:100%; box-sizing:border-box; }
+  .code { overflow-x:auto; -webkit-overflow-scrolling:touch; touch-action:pan-x pan-y; }
+  .hint { font-size:12px; color:var(--muted); margin:-6px 0 12px; }
+  .ln.on { background:var(--tint); box-shadow: inset 3px 0 0 var(--accent); }
+  .no { color:var(--muted); width:26px; flex:none; text-align:right; margin-right:10px; user-select:none; }
+  .mem { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:36px;
+    padding:12px; background:var(--panel); border:1px solid var(--line); border-radius:10px; min-height:110px; margin-bottom:12px; }
+  .mem h3 { margin:0 0 8px; font-size:13px; color:var(--muted); font-weight:600; }
+  #arrows { position:absolute; left:0; top:0; pointer-events:none; overflow:visible; }
+  :root { --c0:#0e7c66; --c1:#2563eb; --c2:#d9480f; --c3:#9333ea; --c4:#c2185b; --c5:#b7791f; --c6:#0891b2; --c7:#4d7c0f; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --c0:#3fd0aa; --c1:#60a5fa; --c2:#fb923c; --c3:#c084fc; --c4:#f472b6; --c5:#fbbf24; --c6:#22d3ee; --c7:#a3e635; } }
+  :root[data-theme="dark"] { --c0:#3fd0aa; --c1:#60a5fa; --c2:#fb923c; --c3:#c084fc; --c4:#f472b6; --c5:#fbbf24; --c6:#22d3ee; --c7:#a3e635; }
+  #paths path { fill:none; stroke:var(--accent); stroke-width:2; }
+  .obj { border-width:2px; }
+  .frame, .obj { border:1px solid var(--line); border-radius:8px; margin-bottom:10px; background:var(--code); overflow:hidden; }
+  .frame.cur { border-color:var(--accent); }
+  .ft { padding:4px 8px; font-size:12px; font-weight:600; background:var(--tint); }
+  .ty { color:var(--muted); font-size:11px; font-weight:400; margin-left:6px; }
+  .row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:4px 8px;
+    border-top:1px solid var(--line); font:13px var(--mono); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--accent); }
+  .row > span { min-width:0; overflow-wrap:anywhere; }
+  .row > span:last-child { flex:none; max-width:60%; text-align:right; }
+  .row > span:only-child { flex:1; max-width:none; text-align:left; overflow-wrap:normal; }
+  .vname { display:flex; flex-direction:column; }
+  .vtype { font-size:11px; color:var(--muted); line-height:1.3; }
+  .nul { color:var(--muted); }
+  .cells { display:flex; flex-wrap:wrap; }
+  .cell { border-left:1px solid var(--line); min-width:36px; text-align:center; font:13px var(--mono); }
+  .cell:first-child { border-left:0; }
+  .cell .i { font-size:10px; color:var(--muted); border-bottom:1px solid var(--line); padding:1px 4px; }
+  .cell .v { padding:4px; }
+  pre.out { margin:0; padding:10px; background:var(--code); border:1px solid var(--line); border-radius:10px;
+    font:13px/1.5 var(--mono); min-height:20px; white-space:pre-wrap; }
+  .lbl { font-size:13px; color:var(--muted); margin:0 0 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Java Visualizer</h1>
+  <p class="by">Made by Suvaid Dawar</p>
+
+  <section id="edit" class="panel">
+    <label>Example
+      <select id="ex">
+        <option value="0">Two references, one object</option>
+        <option value="1">Array and for loop</option>
+        <option value="2">Pass by value</option>
+        <option value="3">Inheritance and super</option>
+        <option value="4">ArrayList and printf</option>
+        <option value="5">Exceptions</option>
+      </select>
+    </label>
+    <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+    <div style="margin-top:10px"><button id="go" class="primary">Visualize</button></div>
+    <div id="perr" class="err" hidden></div>
+    <p class="note">Works with int, double, boolean, char, String, arrays, if, for, while, for-each, classes, constructors, methods, static, this, extends, super, overriding, abstract classes, toString(), ArrayList, printf, switch, do-while, 2D arrays, try/catch/finally, throw and custom exceptions. Not supported yet: interfaces, Scanner, HashMap, files. Strings are shown as plain values, not as heap objects. Runs up to 600 steps.</p>
+  </section>
+
+  <section id="view" hidden>
+    <div class="bar">
+      <button id="back">Back</button>
+      <button id="next" class="primary">Next</button>
+      <input id="slider" type="range" min="0" max="0" value="0" aria-label="Step">
+      <button id="editBtn">Edit code</button>
+    </div>
+    <div id="info" class="info"></div>
+    <div id="code" class="code"></div>
+    <div id="codeHint" class="hint" hidden>↔ Some lines are long. Swipe the code left and right to see all of it.</div>
+    <div class="mem" id="mem">
+      <svg id="arrows" aria-hidden="true">
+        <defs id="defs"></defs>
+        <g id="paths"></g>
+      </svg>
+      <div><h3>Stack</h3><div id="stack"></div></div>
+      <div><h3>Heap</h3><div id="heap"></div></div>
+    </div>
+    <p class="lbl">Output</p>
+    <pre id="out" class="out"></pre>
+    <div id="rerr" class="err" hidden></div>
+  </section>
+<p class="by foot">© 2026 Suvaid Dawar. All rights reserved.</p>
+</main>
+
+<script id="engine">
+/* Java Visualizer — © 2026 Suvaid Dawar. All rights reserved. */
+/* ---------- Tokenizer ---------- */
+function tokenize(src){
+  const toks=[]; let i=0, line=1;
+  const re=/\s+|@[A-Za-z_]\w*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|(\d+\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+|\d+[lL]?)|([A-Za-z_$][\w$]*)|("(?:[^"\\\n]|\\.)*")|('(?:[^'\\\n]|\\u[0-9a-fA-F]{4}|\\.)')|(\+\+|--|\+=|-=|->|\*=|\/=|==|!=|<=|>=|&&|\|\||[{}()\[\];,.=<>+\-*\/%!?:|])/y;
+  const unesc=s=>s.replace(/\\u([0-9a-fA-F]{4})|\\(.)/g,(m,hx,c)=>hx?String.fromCharCode(parseInt(hx,16)):({n:'\n',t:'\t',r:'\r',b:'\b',f:'\f','0':'\0'}[c]||c));
+  while(i<src.length){
+    re.lastIndex=i; const m=re.exec(src);
+    if(!m) throw new Error('Line '+line+': unexpected character "'+src[i]+'"');
+    const txt=m[0];
+    if(m[1]!==undefined) toks.push({k:'num',v:txt,line});
+    else if(m[2]!==undefined) toks.push({k:'id',v:txt,line});
+    else if(m[3]!==undefined) toks.push({k:'str',v:unesc(txt.slice(1,-1)),line});
+    else if(m[4]!==undefined) toks.push({k:'chr',v:unesc(txt.slice(1,-1)),line});
+    else if(m[5]!==undefined) toks.push({k:'op',v:txt,line});
+    line+=(txt.match(/\n/g)||[]).length;
+    i+=txt.length;
+  }
+  toks.push({k:'eof',v:'end of code',line});
+  return toks;
+}
+
+/* ---------- Values ---------- */
+let strSeq=0;
+const I=v=>({t:'int',v}), D=v=>({t:'double',v}), B=v=>({t:'boolean',v}), S=v=>({t:'String',v,id:++strSeq}), C=v=>({t:'char',v});
+const LS=v=>({t:'String',v,id:'lit:'+v}); // string literal: same text = same object (string pool)
+const litStr=v=>v.t==='double'?fmtD(v.v):v.t==='null'?'null':String(v.v);
+const NUL={t:'null'}, VOID={t:'void'};
+const R=id=>({t:'ref',v:id});
+const isNum=v=>v.t==='int'||v.t==='double'||v.t==='char'||v.t==='long';
+const num=v=>v.t==='char'?v.v.charCodeAt(0):v.t==='long'?Number(v.v):v.v;
+// long values are kept as exact 64-bit whole numbers (stored as text so snapshots can copy them)
+const LG=b=>({t:'long',v:BigInt.asIntN(64,BigInt(b)).toString()});
+const big=v=>v.t==='long'?BigInt(v.v):BigInt(num(v));
+function d2i(x){ if(Number.isNaN(x)) return 0; if(x>=2147483647) return 2147483647; if(x<=-2147483648) return -2147483648; return Math.trunc(x); }
+function d2l(x){ if(Number.isNaN(x)) return 0n; if(x>=9223372036854775807) return 9223372036854775807n; if(x<=-9223372036854775808) return -9223372036854775808n; return BigInt(Math.trunc(x)); }
+const WRAP_CONST={Integer:{MAX_VALUE:I(2147483647),MIN_VALUE:I(-2147483648)},Long:{MAX_VALUE:LG(9223372036854775807n),MIN_VALUE:LG(-9223372036854775808n)}};
+const bx=v=>isNum(v)&&!v.boxed?Object.assign({},v,{boxed:true}):v; // an Integer/Long object holding a number
+
+/* ---------- Parser ---------- */
+function parse(toks){
+  let p=0;
+  const MODS=['public','private','protected','static','final','abstract'];
+  const KW=['return','if','else','while','for','break','continue','new','this','true','false','null','class','switch','case','default','do','try','catch','finally','throw'];
+  const CASTS=['int','double','char','long','float','short','byte','Integer','Long','Double'];
+  const peek=(o=0)=>toks[Math.min(p+o,toks.length-1)];
+  const err=(m,t)=>{ throw new Error('Line '+(t||peek()).line+': '+m); };
+  const isOp=(v,o=0)=>peek(o).k==='op'&&peek(o).v===v;
+  const isId=(v,o=0)=>peek(o).k==='id'&&peek(o).v===v;
+  function eat(v){ const t=peek(); if((t.k==='op'||t.k==='id')&&t.v===v) return toks[p++]; err('Expected "'+v+'" but found "'+t.v+'"'); }
+  function ident(){ const t=peek(); if(t.k!=='id') err('Expected a name but found "'+t.v+'"'); p++; return t.v; }
+  function mods(){ const m={}; while(peek().k==='id'&&MODS.includes(peek().v)){ m[peek().v]=true; p++; } return m; }
+  function skipGen(){ let g=''; p++; let d=1; while(d>0){ const t=toks[p++]; if(!t||t.k==='eof') err('Missing > in a generic type'); if(t.k==='op'&&t.v==='<') d++; else if(t.k==='op'&&t.v==='>') d--; if(d>0) g+=t.v; } return g; }
+  function parseType(){ let n=ident(); if(isOp('<')) n+='<'+skipGen()+'>'; while(isOp('[')&&isOp(']',1)){ p+=2; n+='[]'; } return n; }
+  function looksLikeDecl(){
+    let q=p; const t=toks[q];
+    if(t.k!=='id'||KW.includes(t.v)) return null; q++;
+    if(toks[q].k==='op'&&toks[q].v==='<'){
+      let d=0;
+      do{ const g=toks[q]; if(g.k==='op'&&g.v==='<') d++; else if(g.k==='op'&&g.v==='>') d--; else if(!(g.k==='id'||(g.k==='op'&&[',','[',']','?'].includes(g.v)))) return null; q++; }
+      while(d>0&&q<toks.length-1);
+      if(d!==0) return null;
+    }
+    while(toks[q].k==='op'&&toks[q].v==='['&&toks[q+1]&&toks[q+1].v===']') q+=2;
+    const a=toks[q], b=toks[q+1]||{};
+    if(a.k==='id'&&!KW.includes(a.v)&&b.k==='op'&&['=',';',',',':'].includes(b.v)) return b.v;
+    return null;
+  }
+  function parseArgs(){ eat('('); const a=[]; while(!isOp(')')){ a.push(parseExpr()); if(isOp(',')) p++; else break; } eat(')'); return a; }
+  function parseArrayInit(elem){ const line=peek().line; eat('{'); const items=[]; while(!isOp('}')){ items.push(isOp('{')?parseArrayInit(elem.replace(/\[\]$/,'')):parseExpr()); if(isOp(',')) p++; else break; } eat('}'); return {k:'arrlit',elem,items,line}; }
+  function parseDecl(type){
+    const vars=[];
+    do{ const name=ident(); let init=null; if(isOp('=')){ p++; init=isOp('{')?parseArrayInit(type.replace(/\[\]$/,'')):parseExpr(); } vars.push({name,init}); }
+    while(isOp(',')&&(p++,true));
+    return vars;
+  }
+  let negLit=false;
+  const tooLarge=t=>{ const e=new Error('Compile error on line '+t.line+': integer number too large'); e.compile=true; throw e; };
+  function parseParams(){ eat('('); const ps=[]; while(!isOp(')')){ let fin=false; if(isId('final')){ p++; fin=true; } const type=parseType(); const name=ident(); ps.push({type,name,isFinal:fin}); if(isOp(',')) p++; else break; } eat(')'); return ps; }
+  function parseBlock(){ const line=peek().line; eat('{'); const body=[]; while(!isOp('}')){ if(peek().k==='eof') err('Missing a closing }'); body.push(parseStmt()); } const endLine=peek().line; eat('}'); return {k:'block',body,line,endLine}; }
+
+  /* expressions */
+  function parseExpr(){ return parseAssign(); }
+  function parseAssign(){
+    const left=parseTernary(), t=peek();
+    if(t.k==='op'&&['=','+=','-=','*=','/='].includes(t.v)){
+      if(!['name','field','index'].includes(left.k)) err('That can’t be assigned to',t);
+      p++; const value=parseAssign(); return {k:'assign',op:t.v,target:left,value,line:t.line};
+    }
+    return left;
+  }
+  function parseTernary(){
+    const c=parseBin(0);
+    if(isOp('?')){ const t=toks[p++]; const a=parseExpr(); eat(':'); const b=parseExpr(); return {k:'tern',c,a,b,line:t.line}; }
+    return c;
+  }
+  const BIN=[['||'],['&&'],['==','!='],['<','>','<=','>='],['+','-'],['*','/','%']];
+  function parseBin(l){
+    if(l>=BIN.length) return parseUnary();
+    let left=parseBin(l+1);
+    while(peek().k==='op'&&BIN[l].includes(peek().v)){ const t=toks[p++]; const right=parseBin(l+1);
+      if(t.v==='+'&&left.k==='lit'&&right.k==='lit'&&(left.val.t==='String'||right.val.t==='String')) left={k:'lit',val:LS(litStr(left.val)+litStr(right.val)),line:t.line}; // "a"+"b" is a compile-time constant
+      else left={k:'bin',op:t.v,l:left,r:right,line:t.line}; }
+    return left;
+  }
+  function parseUnary(){
+    const t=peek();
+    if(t.k==='op'){
+      if(t.v==='!'||t.v==='-'||t.v==='+'){ p++; negLit=t.v==='-'&&peek().k==='num'; const e=parseUnary(); negLit=false; return {k:'un',op:t.v,e,line:t.line}; }
+      if(t.v==='++'||t.v==='--'){ p++; return {k:'incdec',op:t.v,prefix:true,target:parseUnary(),line:t.line}; }
+      if(t.v==='('&&peek(1).k==='id'&&CASTS.includes(peek(1).v)&&isOp(')',2)){ p+=3; return {k:'cast',type:toks[p-2].v,e:parseUnary(),line:t.line}; }
+    }
+    return parsePostfix();
+  }
+  function parsePostfix(){
+    let e=parsePrimary();
+    for(;;){
+      const t=peek();
+      if(isOp('.')){ p++; const name=ident(); if(isOp('(')){ e={k:'call',obj:e,name,args:parseArgs(),line:t.line}; } else e={k:'field',obj:e,name,line:t.line}; }
+      else if(isOp('[')){ p++; const idx=parseExpr(); eat(']'); e={k:'index',obj:e,idx,line:t.line}; }
+      else if(isOp('++')||isOp('--')){ p++; e={k:'incdec',op:t.v,prefix:false,target:e,line:t.line}; }
+      else break;
+    }
+    return e;
+  }
+  function parseNew(){
+    const t=toks[p++]; const nm=ident(); let gen=''; if(isOp('<')) gen=skipGen();
+    if(isOp('[')){
+      if(isOp(']',1)){ let el=nm; p+=2; while(isOp('[')&&isOp(']',1)){ p+=2; el+='[]'; } return parseArrayInit(el); }
+      const dims=[]; let extra=0;
+      while(isOp('[')){
+        if(isOp(']',1)){ p+=2; extra++; }
+        else { if(extra) err('array size missing'); p++; dims.push(parseExpr()); eat(']'); }
+      }
+      return {k:'newarr',elem:nm,dims,extra,line:t.line};
+    }
+    return {k:'new',cls:nm,gen,args:parseArgs(),line:t.line};
+  }
+  function parsePrimary(){
+    const t=peek(), line=t.line;
+    if(t.k==='num'){
+      p++;
+      const minus=negLit; negLit=false;
+      if(/[lL]$/.test(t.v)){ const b=BigInt(t.v.slice(0,-1)); if(b>9223372036854775808n||(b===9223372036854775808n&&!minus)) tooLarge(t); return {k:'lit',val:LG(b),line}; }
+      if(/[.eE]/.test(t.v)) return {k:'lit',val:D(parseFloat(t.v)),line};
+      const n=parseInt(t.v,10); if(n>2147483648||(n===2147483648&&!minus)) tooLarge(t);
+      return {k:'lit',val:I(n),line};
+    }
+    if(t.k==='str'){ p++; return {k:'lit',val:LS(t.v),line}; }
+    if(t.k==='chr'){ p++; return {k:'lit',val:C(t.v),line}; }
+    if(t.k==='op'&&t.v==='('){ p++; const e=parseExpr(); eat(')'); return e; }
+    if(t.k==='id'){
+      if(t.v==='true'||t.v==='false'){ p++; return {k:'lit',val:B(t.v==='true'),line}; }
+      if(t.v==='null'){ p++; return {k:'lit',val:NUL,line}; }
+      if(t.v==='this'){ p++; if(isOp('(')) return {k:'thisctor',args:parseArgs(),line}; return {k:'this',line}; }
+      if(t.v==='super'){
+        p++;
+        if(isOp('(')) return {k:'superctor',args:parseArgs(),line};
+        eat('.'); const name=ident();
+        if(isOp('(')) return {k:'supercall',name,args:parseArgs(),line};
+        return {k:'field',obj:{k:'this',line},name,sup:true,line};
+      }
+      if(t.v==='new') return parseNew();
+      if(t.v==='System'&&isOp('.',1)&&isId('out',2)&&isOp('.',3)&&(isId('println',4)||isId('print',4)||isId('printf',4))){
+        p+=4; const nm=ident(); if(nm==='printf') return {k:'printf',args:parseArgs(),line}; eat('('); const arg=isOp(')')?null:parseExpr(); eat(')');
+        return {k:'print',nl:nm==='println',arg,line};
+      }
+      p++;
+      if(isOp('(')) return {k:'call',obj:null,name:t.v,args:parseArgs(),line};
+      return {k:'name',name:t.v,line};
+    }
+    err('Unexpected "'+t.v+'"',t);
+  }
+
+  /* statements */
+  function parseFor(){
+    const line=peek().line; p++; eat('(');
+    if(isId('final')) p++;
+    const r=looksLikeDecl();
+    if(r===':'){ const type=parseType(); const name=ident(); eat(':'); const iter=parseExpr(); eat(')'); return {k:'foreach',type,name,iter,body:parseStmt(),line}; }
+    let init=null;
+    if(r!==null){ const type=parseType(); init={k:'decl',type,vars:parseDecl(type),line}; }
+    else if(!isOp(';')){ init=[parseExpr()]; while(isOp(',')){ p++; init.push(parseExpr()); } }
+    eat(';');
+    const cond=isOp(';')?null:parseExpr(); eat(';');
+    const update=[]; if(!isOp(')')){ update.push(parseExpr()); while(isOp(',')){ p++; update.push(parseExpr()); } }
+    eat(')');
+    return {k:'for',init,cond,update,body:parseStmt(),line};
+  }
+  function parseStmt(){
+    const t=peek(), line=t.line;
+    if(t.k==='op'){ if(t.v==='{') return parseBlock(); if(t.v===';'){ p++; return {k:'empty',line}; } }
+    if(t.k==='id'){
+      if(t.v==='final'){ p++; const s=parseStmt(); if(s.k==='decl') s.isFinal=true; return s; }
+      switch(t.v){
+        case 'if': { p++; eat('('); const c=parseExpr(); eat(')'); const th=parseStmt(); let el=null; if(isId('else')){ p++; el=parseStmt(); } return {k:'if',c,t:th,e:el,line}; }
+        case 'while': { p++; eat('('); const c=parseExpr(); eat(')'); return {k:'while',c,body:parseStmt(),line}; }
+        case 'for': return parseFor();
+        case 'return': { p++; const e=isOp(';')?null:parseExpr(); eat(';'); return {k:'return',e,line}; }
+        case 'do': { p++; const body=parseStmt(); const wl=peek().line; eat('while'); eat('('); const c=parseExpr(); eat(')'); eat(';'); return {k:'dowhile',body,c,line,wl}; }
+        case 'switch': {
+          p++; eat('('); const e=parseExpr(); eat(')'); eat('{'); const cases=[];
+          while(!isOp('}')){
+            if(peek().k==='eof') err('Missing } for switch');
+            const cl=peek().line; let labels=null;
+            if(isId('default')) p++;
+            else { eat('case'); labels=[parseTernary()]; while(isOp(',')){ p++; labels.push(parseTernary()); } }
+            if(isOp('->')){ p++; cases.push({labels,body:[parseStmt()],arrow:true,line:cl}); continue; }
+            eat(':'); const body=[];
+            while(!isId('case')&&!isId('default')&&!isOp('}')){ if(peek().k==='eof') err('Missing } for switch'); body.push(parseStmt()); }
+            cases.push({labels,body,arrow:false,line:cl});
+          }
+          eat('}'); return {k:'switch',e,cases,line};
+        }
+        case 'try': {
+          p++; if(isOp('(')) err('try-with-resources isn’t supported in this visualizer');
+          const body=parseBlock(), catches=[];
+          while(isId('catch')){
+            const cl=peek().line; p++; eat('('); if(isId('final')) p++;
+            const types=[parseType()]; while(isOp('|')){ p++; types.push(parseType()); }
+            const name=ident(); eat(')'); catches.push({types,name,body:parseBlock(),line:cl});
+          }
+          let fin=null, finLine=null; if(isId('finally')){ finLine=peek().line; p++; fin=parseBlock(); }
+          if(!catches.length&&!fin) err('try needs a catch or a finally block',t);
+          return {k:'try',body,catches,fin,finLine,line};
+        }
+        case 'throw': { p++; const e=parseExpr(); eat(';'); return {k:'throw',e,line}; }
+        case 'break': p++; eat(';'); return {k:'brk',line};
+        case 'continue': p++; eat(';'); return {k:'cont',line};
+      }
+      if(looksLikeDecl()!==null){ const type=parseType(); const vars=parseDecl(type); eat(';'); return {k:'decl',type,vars,line}; }
+    }
+    const e=parseExpr(); eat(';'); return {k:'expr',e,line};
+  }
+
+  /* classes */
+  function skipThrows(){ const th=[]; if(isId('throws')){ p++; th.push(parseType()); while(isOp(',')){ p++; th.push(parseType()); } } return th; }
+  function parseClass(cm){
+    if(isId('interface')) err('Interfaces aren’t supported in this visualizer yet');
+    if(!isId('class')) err('Expected "class" but found "'+peek().v+'"');
+    p++; const cline=peek().line; const name=ident(); let parent=null;
+    if(isId('extends')){ p++; parent=ident(); }
+    if(isId('implements')) err('Interfaces (implements) aren’t supported in this visualizer yet');
+    eat('{'); const c={name,line:cline,parent,isAbstract:!!(cm&&cm.abstract),fields:[],methods:[],ctors:[]};
+    while(!isOp('}')){
+      if(peek().k==='eof') err('Missing a closing } for class '+name);
+      const m=mods();
+      if(isId(name)&&isOp('(',1)){ p++; const params=parseParams(); const th=skipThrows(); const body=parseBlock(); c.ctors.push({name:'<init>',params,body,ret:'void',throws:th,isPrivate:!!m.private}); continue; }
+      const type=parseType();
+      if(peek().k==='id'&&isOp('(',1)){ const mname=ident(); const params=parseParams(); const th=skipThrows(); const body=isOp(';')?(p++,null):parseBlock(); c.methods.push({name:mname,params,ret:type,isStatic:!!m.static,body,throws:th,isPrivate:!!m.private}); }
+      else { parseDecl(type).forEach(v=>c.fields.push({name:v.name,type,init:v.init,isStatic:!!m.static,isPrivate:!!m.private,isFinal:!!m.final})); eat(';'); }
+    }
+    eat('}'); return c;
+  }
+  const list=[];
+  while(peek().k!=='eof'){
+    if(isId('import')){ while(!isOp(';')&&peek().k!=='eof') p++; p++; continue; }
+    const cm=mods(); list.push(parseClass(cm));
+  }
+  return list;
+}
+
+/* ---------- Interpreter ---------- */
+const MAXSTEPS=600;
+let heap,nextId,frames,out,snaps,statics,classes,curLine;
+const cf=()=>frames[frames.length-1];
+function fmtD(x){
+  if(Number.isNaN(x)) return 'NaN';
+  if(!Number.isFinite(x)) return x>0?'Infinity':'-Infinity';
+  if(x===0) return Object.is(x,-0)?'-0.0':'0.0';
+  const ax=Math.abs(x);
+  if(ax>=1e-3&&ax<1e7){ const s=String(x); return s.includes('.')?s:s+'.0'; }
+  const [m,e]=x.toExponential().split('e'); // Java style: 1.25E9, 1.0E-4
+  return (m.includes('.')?m:m+'.0')+'E'+(e[0]==='+'?e.slice(1):e);
+}
+function str(v){
+  switch(v.t){
+    case 'double': return fmtD(v.v);
+    case 'null': return 'null';
+    case 'ref': {
+      const h=heap[v.v];
+      if(h.kind==='arr') return h.elem+'[]@'+v.v;
+      if(h.kind==='list') return '['+h.items.map(str).join(', ')+']';
+      const r=findMethod(classes[h.cls],'toString',[]);
+      if(r&&r.m.body&&!r.m.isStatic) return str(invoke(r.owner,r.m,v.v,[],r.owner.name+'.toString'));
+      if(isThrowable(h)) return excText(v.v);
+      return h.cls+'@'+v.v;
+    }
+    default: return String(v.v);
+  }
+}
+function defaultVal(t){
+  if(t==='long') return LG(0);
+  if(['int','short','byte'].includes(t)) return I(0);
+  if(t==='double'||t==='float') return D(0);
+  if(t==='boolean') return B(false);
+  if(t==='char') return C('\u0000');
+  return NUL;
+}
+const PRIM_NUM=['int','long','short','byte','char','double','float'];
+const BOX_T=['Integer','Long','Double','Character','Short','Byte','Float'];
+function coerce(t,v){
+  if(v.boxed&&PRIM_NUM.includes(t)) v={t:v.t,v:v.v};
+  if(BOX_T.includes(t)) return bx(v);
+  if((t==='double'||t==='float')&&(v.t==='int'||v.t==='char'||v.t==='long')) return D(num(v));
+  if(t==='long'){ if(v.t==='int'||v.t==='char') return LG(big(v)); if(v.t==='double') return LG(d2l(v.v)); }
+  if(['int','short','byte'].includes(t)){
+    if(v.t==='char') return I(num(v));
+    if(v.t==='double') return I(d2i(v.v));
+    if(v.t==='long') return I(Number(BigInt.asIntN(32,BigInt(v.v))));
+  }
+  if(t==='char'&&(v.t==='int'||v.t==='long')) return C(String.fromCharCode(Number(BigInt.asUintN(16,big(v)))));
+  return v;
+}
+function snap(line){
+  if(snaps.length>=MAXSTEPS) throw {stop:'Stopped after '+MAXSTEPS+' steps. Maybe there’s an infinite loop?'};
+  curLine=line;
+  snaps.push(JSON.parse(JSON.stringify({
+    line,out,heap,statics,
+    frames:frames.map(f=>({label:f.label,thisId:f.thisId,
+      vars:f.scopes.flatMap(sc=>Object.entries(sc).filter(([k,x])=>!x.hide).map(([k,x])=>({name:k,type:x.type,val:x.val})))}))
+  })));
+}
+function jerr(msg,line){
+  if(line) curLine=line;
+  const m=/^([A-Za-z]+(?:Exception|Error))(?::\s?([\s\S]*))?$/.exec(msg);
+  if(m&&classes[m[1]]&&classes[m[1]].native){ const id=makeExc(m[1],m[2]); snap(curLine); throw {jex:id}; } // a real Java exception: catchable
+  snap(curLine); throw {jerr:msg}; // compile-type error: stops the program
+}
+const NATIVE_EXC=[['Throwable',null],['Exception','Throwable'],['Error','Throwable'],['RuntimeException','Exception'],
+  ['ArithmeticException','RuntimeException'],['IndexOutOfBoundsException','RuntimeException'],
+  ['ArrayIndexOutOfBoundsException','IndexOutOfBoundsException'],['StringIndexOutOfBoundsException','IndexOutOfBoundsException'],
+  ['NullPointerException','RuntimeException'],['IllegalArgumentException','RuntimeException'],['NumberFormatException','IllegalArgumentException'],
+  ['IllegalStateException','RuntimeException'],['NegativeArraySizeException','RuntimeException'],['ClassCastException','RuntimeException'],
+  ['UnsupportedOperationException','RuntimeException'],['IllegalFormatException','IllegalArgumentException'],
+  ['IllegalFormatConversionException','IllegalFormatException'],['MissingFormatArgumentException','IllegalFormatException'],
+  ['IOException','Exception'],['ArrayStoreException','RuntimeException'],['UnknownFormatConversionException','IllegalFormatException'],['StackOverflowError','Error']];
+const EXC_PKG={UnknownFormatConversionException:'java.util',IllegalFormatException:'java.util',IllegalFormatConversionException:'java.util',MissingFormatArgumentException:'java.util',IOException:'java.io'};
+function isSubclass(cn,target){ for(let c=classes[cn];c;c=classes[c.parent]) if(c.name===target) return true; return false; }
+const isThrowable=hp=>hp&&hp.kind==='obj'&&isSubclass(hp.cls,'Throwable');
+const msgKey=id=>classes[heap[id].cls].keyOf['Throwable|message'];
+function makeExc(cn,msg){
+  const id=nextId++, o={kind:'obj',cls:cn,fields:{}}; heap[id]=o;
+  classes[cn].slots.forEach(s=>{ o.fields[s.key]=defaultVal(s.f.type); });
+  if(msg!=null) o.fields[msgKey(id)]=S(msg);
+  return id;
+}
+function excMsg(id){
+  const r=findMethod(classes[heap[id].cls],'getMessage',[]);
+  if(r&&r.m.body) return invoke(r.owner,r.m,id,[],r.owner.name+'.getMessage');
+  return heap[id].fields[msgKey(id)]||NUL;
+}
+function excText(id){
+  const cn=heap[id].cls, full=classes[cn].native?(EXC_PKG[cn]||'java.lang')+'.'+cn:cn, m=excMsg(id);
+  return m.t==='null'?full:full+': '+str(m);
+}
+
+function findVar(name){
+  const f=cf();
+  for(let i=f.scopes.length-1;i>=0;i--) if(Object.prototype.hasOwnProperty.call(f.scopes[i],name)) return f.scopes[i][name];
+  return null;
+}
+// Which slot does field "name" mean, starting the search at class "start"? (Java picks fields by declared type)
+function fieldSlot(id,start,name){
+  const R=classes[heap[id].cls];
+  for(const s0 of [start,R&&R.name]){
+    for(let c=classes[s0];c;c=classes[c.parent]){
+      const fd=c.fields.find(x=>!x.isStatic&&x.name===name);
+      if(fd){ const k=R.keyOf[c.name+'|'+name]; if(k!==undefined) return {k,t:fd.type}; break; }
+    }
+  }
+  return null;
+}
+function fieldOwner(name){
+  const f=cf();
+  if(f.thisId!=null){ const s=fieldSlot(f.thisId,f.cls,name); if(s) return {o:heap[f.thisId].fields,t:s.t,k:s.k}; }
+  const sc=staticOwner(f.cls,name); if(sc) return {o:statics[sc],t:classes[sc].ftype[name],k:name};
+  return null;
+}
+function fieldStart(n){
+  const f=cf(), o=n.obj;
+  if(n.sup){ const c=classes[f.cls]; return c&&c.parent; }
+  if(o.k==='this') return f.cls;
+  if(o.k==='name'){ const v=findVar(o.name); if(v) return baseCls(v.type); const fo=fieldOwner(o.name); if(fo) return baseCls(fo.t); }
+  return null;
+}
+const hasName=n=>findVar(n)||fieldOwner(n);
+
+function lval(n){
+  if(n.k==='name'){
+    const v=findVar(n.name); if(v) return {get:()=>v.val,set:x=>{v.val=coerce(v.type,x);}};
+    const fo=fieldOwner(n.name); if(fo) return {get:()=>fo.o[fo.k],set:x=>{fo.o[fo.k]=coerce(fo.t,x);}};
+    jerr('cannot find symbol: '+n.name,n.line);
+  }
+  if(n.k==='field'){
+    if(n.obj.k==='name'&&!hasName(n.obj.name)&&classes[n.obj.name]){
+      const sc=staticOwner(n.obj.name,n.name);
+      if(!sc) jerr('cannot find symbol: '+n.obj.name+'.'+n.name,n.line);
+      const st=statics[sc];
+      return {get:()=>st[n.name],set:x=>{st[n.name]=coerce(classes[sc].ftype[n.name],x);}};
+    }
+    if(n.obj.k==='name'&&!hasName(n.obj.name)&&WRAP_CONST[n.obj.name]&&n.name in WRAP_CONST[n.obj.name]){
+      const c=WRAP_CONST[n.obj.name][n.name]; return {get:()=>c,set:()=>jerr('cannot assign a value to final variable '+n.name,n.line)};
+    }
+    const o=ev(n.obj);
+    if(o.t!=='ref') jerr('NullPointerException: cannot read "'+n.name+'" because the value is null',n.line);
+    const h=heap[o.v];
+    if(h.kind==='list') jerr('an ArrayList has no field .'+n.name+' (use size() or get())',n.line);
+    if(h.kind==='arr'){
+      if(n.name==='length') return {get:()=>I(h.items.length),set:()=>jerr('cannot assign a value to length',n.line)};
+      jerr('cannot find symbol: '+n.name,n.line);
+    }
+    const sl=fieldSlot(o.v,fieldStart(n),n.name);
+    if(!sl) jerr('cannot find symbol: '+n.name,n.line);
+    return {get:()=>h.fields[sl.k],set:x=>{h.fields[sl.k]=coerce(sl.t,x);}};
+  }
+  if(n.k==='index'){
+    const a=ev(n.obj), i=ev(n.idx);
+    if(a.t!=='ref') jerr('NullPointerException: the array is null',n.line);
+    const h=heap[a.v], k=num(i);
+    if(h.kind!=='arr') jerr('[ ] only works on arrays (use get() for an ArrayList)',n.line);
+    if(k<0||k>=h.items.length) jerr('ArrayIndexOutOfBoundsException: Index '+k+' out of bounds for length '+h.items.length,n.line);
+    return {get:()=>h.items[k],set:x=>{
+      if(x.t==='ref'&&classes[h.elem]&&heap[x.v].kind==='obj'&&!isSubclass(heap[x.v].cls,h.elem)) jerr('ArrayStoreException: '+heap[x.v].cls,n.line);
+      h.items[k]=coerce(h.elem,x);
+    }};
+  }
+  jerr('That can’t be assigned to',n.line);
+}
+
+function binop(op,a,b,line){
+  if(op==='+'&&(a.t==='String'||b.t==='String')) return S(str(a)+str(b));
+  if(op==='=='||op==='!='){
+    let eq;
+    if(isNum(a)&&isNum(b)) eq=(a.t==='long'||b.t==='long')&&a.t!=='double'&&b.t!=='double'?big(a)===big(b):num(a)===num(b);
+    else if(a.t==='ref'&&b.t==='ref') eq=a.v===b.v;
+    else if(a.t==='null'||b.t==='null') eq=a.t===b.t;
+    else if(a.t==='String'&&b.t==='String') eq=a.id===b.id; // == compares references, not text
+    else eq=a.v===b.v;
+    return B(op==='=='?eq:!eq);
+  }
+  if(!isNum(a)||!isNum(b)) jerr('bad operand types for '+op,line);
+  const dbl=a.t==='double'||b.t==='double';
+  if(!dbl&&(a.t==='long'||b.t==='long')){ // 64-bit math
+    const x=big(a), y=big(b);
+    switch(op){
+      case '+': return LG(x+y); case '-': return LG(x-y); case '*': return LG(x*y);
+      case '/': if(y===0n) jerr('ArithmeticException: / by zero',line); return LG(x/y);
+      case '%': if(y===0n) jerr('ArithmeticException: / by zero',line); return LG(x%y);
+      case '<': return B(x<y); case '>': return B(x>y); case '<=': return B(x<=y); case '>=': return B(x>=y);
+    }
+  }
+  const x=num(a), y=num(b);
+  switch(op){
+    case '+': return dbl?D(x+y):I((x+y)|0);
+    case '-': return dbl?D(x-y):I((x-y)|0);
+    case '*': return dbl?D(x*y):I(Math.imul(x,y));
+    case '/': if(dbl) return D(x/y); if(y===0) jerr('ArithmeticException: / by zero',line); return I(Math.trunc(x/y)|0);
+    case '%': if(!dbl&&y===0) jerr('ArithmeticException: / by zero',line); return dbl?D(x%y):I(x%y);
+    case '<': return B(x<y); case '>': return B(x>y); case '<=': return B(x<=y); case '>=': return B(x>=y);
+  }
+  jerr('unsupported operator '+op,line);
+}
+
+function ev(n){
+  switch(n.k){
+    case 'lit': return n.val;
+    case 'this': { const f=cf(); if(f.thisId==null) jerr('cannot use this in a static method',n.line); return R(f.thisId); }
+    case 'name': case 'field': case 'index': return lval(n).get();
+    case 'un': {
+      const v=ev(n.e); if(n.op==='!') return B(!v.v);
+      if(v.t==='long') return n.op==='-'?LG(-BigInt(v.v)):LG(BigInt(v.v));
+      const x=num(v); return v.t==='double'?D(n.op==='-'?-x:x):I((n.op==='-'?-x:x)|0);
+    }
+    case 'cast': {
+      const v=ev(n.e), T=n.type;
+      if(T==='Integer'||T==='Long'||T==='Double') return bx(coerce(T==='Integer'?'int':T==='Long'?'long':'double',v));
+      if(T==='double'||T==='float') return D(num(v));
+      if(T==='long') return v.t==='long'?v:v.t==='double'?LG(d2l(v.v)):LG(big(v));
+      const iv=v.t==='long'?Number(BigInt.asIntN(32,BigInt(v.v))):v.t==='double'?d2i(v.v):num(v);
+      if(T==='char') return C(String.fromCharCode(iv&0xFFFF));
+      if(T==='short') return I((iv<<16)>>16);
+      if(T==='byte') return I((iv<<24)>>24);
+      return I(iv);
+    }
+    case 'bin': {
+      if(n.cstr!==undefined) return LS(n.cstr); // compile-time constant string: lives in the String pool
+      if(n.op==='&&'){ const a=ev(n.l); return a.v?ev(n.r):B(false); }
+      if(n.op==='||'){ const a=ev(n.l); return a.v?B(true):ev(n.r); }
+      return binop(n.op,ev(n.l),ev(n.r),n.line);
+    }
+    case 'tern': { const v=ev(n.c).v?ev(n.a):ev(n.b); return n.conv?coerce(n.conv,v):v; } // mixed types: Java converts the result (int/double -> double)
+    case 'assign': { const lv=lval(n.target); let v=ev(n.value); if(n.op!=='=') v=binop(n.op[0],lv.get(),v,n.line); lv.set(v); return lv.get(); }
+    case 'incdec': { const lv=lval(n.target); const old=lv.get(); const d=n.op==='++'?1:-1; lv.set(old.t==='double'?D(old.v+d):old.t==='long'?LG(BigInt(old.v)+BigInt(d)):I((num(old)+d)|0)); return n.prefix?lv.get():old; }
+    case 'print': { const v=n.arg?ev(n.arg):S(''); out+=str(v)+(n.nl?'\n':''); return VOID; }
+    case 'newarr': {
+      const lens=n.dims.map(d=>num(ev(d)));
+      const mk=lvl=>{
+        const len=lens[lvl]; if(len<0) jerr('NegativeArraySizeException: '+len,n.line);
+        const elem=n.elem+'[]'.repeat(lens.length-1-lvl+n.extra), id=nextId++;
+        heap[id]={kind:'arr',elem,items:[]};
+        for(let i=0;i<len;i++) heap[id].items.push(lvl<lens.length-1?R(mk(lvl+1)):defaultVal(elem));
+        return id;
+      };
+      return R(mk(0));
+    }
+    case 'arrlit': { const items=n.items.map(e=>coerce(n.elem,ev(e))); const id=nextId++; heap[id]={kind:'arr',elem:n.elem,items}; return R(id); }
+    case 'new': {
+      if(n.cls==='ArrayList'){
+        const a=n.args.map(ev); const id=nextId++;
+        const from=a[0]&&a[0].t==='ref'&&heap[a[0].v].items;
+        heap[id]={kind:'list',elem:n.gen||'',items:from?from.slice():[]}; return R(id);
+      }
+      if(n.cls==='String'){ // new String(...) always makes a NEW object, so == is false but equals() is true
+        const a=n.args.map(ev);
+        if(!a.length) return S('');
+        if(a[0].t==='String') return S(a[0].v);
+        if(a[0].t==='ref'&&heap[a[0].v].kind==='arr'&&heap[a[0].v].elem==='char') return S(heap[a[0].v].items.map(x=>x.v).join(''));
+        jerr('no String constructor takes this argument',n.line);
+      }
+      const cls=classes[n.cls]; if(!cls) jerr('cannot find symbol: class '+n.cls,n.line);
+      if(cls.isAbstract) jerr(cls.name+' is abstract, so it can’t be created with new',n.line);
+      const sts=n.args.map(staticTypeOf), args=n.args.map(ev); const id=nextId++;
+      const o={kind:'obj',cls:cls.name,fields:{}}; heap[id]=o;
+      cls.slots.forEach(s=>{ o.fields[s.key]=defaultVal(s.f.type); });
+      construct(cls.name,id,args,n.line,sts);
+      return R(id);
+    }
+    case 'superctor': jerr('super(...) must be the first line of a constructor',n.line);
+    case 'thisctor': jerr('call to this(...) must be the first line of a constructor',n.line);
+    case 'supercall': {
+      const f=cf(), own=classes[f.cls];
+      if(!own||!own.parent) jerr('super can only be used in a class that extends another class',n.line);
+      const sts=n.args.map(staticTypeOf), args=n.args.map(ev), r=findMethod(classes[own.parent],n.name,args,sts);
+      if(!r) jerr('cannot find symbol: method '+n.name+' in '+own.parent,n.line);
+      return invoke(r.owner,r.m,r.m.isStatic?null:f.thisId,args,r.owner.name+'.'+r.m.name);
+    }
+    case 'printf': { out+=jformat(n.args.map(ev),n.line); return VOID; }
+    case 'call': return call(n);
+  }
+  jerr('unsupported expression',n.line);
+}
+
+const NUMRANK={byte:0,short:1,char:1,int:2,long:3,float:4,double:5};
+const BOXED={int:'Integer',long:'Long',float:'Float',double:'Double',char:'Character',boolean:'Boolean'};
+const baseCls=t=>{ const b=String(t||'').replace(/<.*$/,'').replace(/\[\]/g,''); return classes[b]?b:null; };
+// How well does value v (declared as type st, if known) fit parameter type T? 0 = exact, Infinity = doesn't fit
+function argCost(T,v,st){
+  T=T.replace(/<.*>$/,'');
+  if(st==='Object') return T==='Object'?0:Infinity;
+  if(v.t==='int'||v.t==='double'||v.t==='char'||v.t==='long'){
+    const ft=(st in NUMRANK)?st:v.t; // a long/float variable keeps its declared type
+    if(T in NUMRANK){
+      if(ft===T) return 0;
+      if(ft==='char') return (T==='short'||T==='byte')?Infinity:NUMRANK[T]-1;
+      if(T==='char') return Infinity;
+      return NUMRANK[T]<NUMRANK[ft]?Infinity:NUMRANK[T]-NUMRANK[ft];
+    }
+    if(T===BOXED[ft]) return 10;
+    return (T==='Object'||T==='Number')?11:Infinity;
+  }
+  if(v.t==='boolean') return T==='boolean'?0:T==='Boolean'?10:T==='Object'?11:Infinity;
+  if(v.t==='String') return T==='String'?0:T==='Object'?1:Infinity;
+  if(v.t==='null'){ // null prefers the most specific type: String over Object, Dog over Animal
+    if(T in NUMRANK||T==='boolean') return Infinity;
+    if(T==='Object') return 2;
+    let d=0; for(let c=classes[T];c;c=classes[c.parent]) d++;
+    return d?1/(1+d):0;
+  }
+  if(v.t==='ref'){
+    const hp=heap[v.v];
+    if(T==='Object') return 20;
+    if(hp.kind==='arr') return T.endsWith('[]')?(T===hp.elem+'[]'?0:1):Infinity;
+    if(hp.kind==='list') return /^(ArrayList|List|Collection)$/.test(T)?0:Infinity;
+    let d=0; for(let c=classes[baseCls(st)||hp.cls];c;c=classes[c.parent],d++) if(c.name===T) return d;
+    return Infinity;
+  }
+  return Infinity;
+}
+function sigCost(params,args,sts){
+  let t=0;
+  for(let i=0;i<params.length;i++){ const k=argCost(params[i].type,args[i],sts&&sts[i]); if(k===Infinity) return Infinity; t+=k; }
+  return t;
+}
+// The declared type of an argument expression, when we can see it (variables, new, this)
+function staticTypeOf(n){
+  if(n.k==='name'){ const v=findVar(n.name); if(v) return v.type; const fo=fieldOwner(n.name); return fo?fo.t:null; }
+  if(n.k==='new') return n.cls;
+  if(n.k==='this') return cf().cls;
+  return null;
+}
+function findMethod(cls,name,args,sts){
+  let best=null, bestCost=Infinity, fallback=null;
+  for(let c=cls;c;c=classes[c.parent]) for(const m of c.methods){
+    if(m.name!==name||m.params.length!==args.length) continue;
+    if(!fallback) fallback={m,owner:c};
+    const k=sigCost(m.params,args,sts);
+    if(k<bestCost){ best={m,owner:c}; bestCost=k; } // ties keep the child version (overriding)
+  }
+  return best||fallback;
+}
+function pickCtor(cls,args,sts){
+  let best=null, bestCost=Infinity, fallback=null;
+  for(const c of cls.ctors){
+    if(c.params.length!==args.length) continue;
+    if(!fallback) fallback=c;
+    const k=sigCost(c.params,args,sts);
+    if(k<bestCost){ best=c; bestCost=k; }
+  }
+  return best||fallback;
+}
+function staticOwner(cn,name){
+  for(let c=classes[cn];c;c=classes[c.parent]) if(statics[c.name]&&name in statics[c.name]) return c.name;
+  return null;
+}
+function resolveClass(c,seen){
+  if(c.done) return;
+  if(seen.has(c.name)) throw new Error('Class '+c.name+' extends itself in a loop');
+  seen.add(c.name);
+  const own={}; c.fields.forEach(f=>{ own[f.name]=f.type; });
+  if(c.parent){
+    const P=classes[c.parent];
+    if(!P) throw new Error('Class '+c.parent+' not found (used in "'+c.name+' extends '+c.parent+'")');
+    resolveClass(P,seen);
+    c.ftype=Object.assign({},P.ftype,own);
+  } else { c.ftype=own; }
+  // one slot per declared field; a parent field hidden by a child field keeps its own slot "Parent.name"
+  c.keyOf={}; const seenNames=new Set(), groups=[];
+  for(let k=c;k;k=classes[k.parent]){
+    const g=[];
+    k.fields.filter(f=>!f.isStatic).forEach(f=>{ const key=seenNames.has(f.name)?k.name+'.'+f.name:f.name; seenNames.add(f.name); c.keyOf[k.name+'|'+f.name]=key; g.push({key,f}); });
+    groups.unshift(g);
+  }
+  c.slots=groups.flat();
+  c.done=true;
+}
+function runFieldInits(cls,id){
+  const fs=cls.fields.filter(f=>!f.isStatic&&f.init); if(!fs.length) return;
+  frames.push({label:'init',cls:cls.name,thisId:id,scopes:[{}]});
+  const R=classes[heap[id].cls];
+  fs.forEach(f=>{ heap[id].fields[R.keyOf[cls.name+'|'+f.name]]=coerce(f.type,ev(f.init)); });
+  frames.pop();
+}
+function construct(cn,id,args,line,sts){
+  const cls=classes[cn];
+  if(cls.native){ // built-in exception: new X(), new X("msg"), new X(cause)
+    const a=args[0], k=msgKey(id);
+    if(a&&a.t==='String') heap[id].fields[k]=a;
+    else if(a&&a.t==='ref'&&isThrowable(heap[a.v])) heap[id].fields[k]=S(excText(a.v));
+    else if(a&&a.t!=='null') jerr('no constructor in '+cn+' takes these arguments',line);
+    return;
+  }
+  const ct=pickCtor(cls,args,sts);
+  if(ct) return invokeCtor(cls,ct,id,args,line);
+  if(args.length||cls.ctors.length) jerr('no constructor in '+cn+' takes '+args.length+' argument(s)',line);
+  if(cls.parent) construct(cls.parent,id,[],line);
+  runFieldInits(cls,id);
+}
+function invokeCtor(cls,ct,id,args,line){
+  if(frames.length>=30) jerr('StackOverflowError: too many nested calls');
+  const f={label:'new '+cls.name,cls:cls.name,thisId:id,scopes:[{}]};
+  ct.params.forEach((pa,i)=>{ f.scopes[0][pa.name]={type:pa.type,val:coerce(pa.type,args[i])}; });
+  frames.push(f);
+  const body=ct.body.body, first=body[0]; let rest=body;
+  if(first&&first.k==='expr'&&first.e.k==='thisctor'){ // this(...): run the other constructor first
+    snap(first.line);
+    const sts=first.e.args.map(staticTypeOf), a2=first.e.args.map(ev), ct2=pickCtor(cls,a2,sts);
+    if(!ct2) jerr('no constructor in '+cls.name+' takes '+a2.length+' argument(s)',first.line);
+    invokeCtor(cls,ct2,id,a2,first.line);
+    try{ execBlock({body:body.slice(1)}); }catch(e){ if(!(e&&e.ret)) throw e; }
+    frames.pop(); return;
+  }
+  if(first&&first.k==='expr'&&first.e.k==='superctor'){
+    snap(first.line);
+    if(!cls.parent) jerr(cls.name+' has no parent class, so super(...) can’t be used',first.line);
+    const sts=first.e.args.map(staticTypeOf); construct(cls.parent,id,first.e.args.map(ev),first.line,sts);
+    rest=body.slice(1);
+  } else if(cls.parent) construct(cls.parent,id,[],line);
+  runFieldInits(cls,id);
+  try{ execBlock({body:rest}); }catch(e){ if(!(e&&e.ret)) throw e; }
+  frames.pop();
+}
+function listCall(h,n,a){
+  if(LIST_AR[n.name]&&!LIST_AR[n.name].includes(a.length)) jerr('wrong number of arguments for ArrayList.'+n.name+'()',n.line);
+  const it=h.items, nm=n.name, L=it.length;
+  const chk=(i,max)=>{ if(i<0||i>=max) jerr('IndexOutOfBoundsException: Index '+i+' out of bounds for length '+L,n.line); };
+  const same=(x,y)=>{ // ArrayList uses equals(), not ==
+    if(x.t==='String'&&y.t==='String') return x.v===y.v;
+    if(x.t==='ref'&&y.t==='ref'&&heap[x.v].kind==='obj'){
+      const r=findMethod(classes[heap[x.v].cls],'equals',[y],[null]);
+      if(r&&r.m.body&&!r.m.isStatic) return !!invoke(r.owner,r.m,x.v,[y],r.owner.name+'.equals').v;
+    }
+    return binop('==',x,y,n.line).v;
+  };
+  switch(nm){
+    case 'add': if(a.length===2){ const i=num(a[0]); chk(i,L+1); it.splice(i,0,bx(a[1])); return VOID; } it.push(bx(a[0])); return B(true);
+    case 'get': { const i=num(a[0]); chk(i,L); return it[i]; }
+    case 'set': { const i=num(a[0]); chk(i,L); const old=it[i]; it[i]=bx(a[1]); return old; }
+    case 'remove': {
+      if(a[0].t==='int'&&!a[0].boxed){ chk(a[0].v,L); return it.splice(a[0].v,1)[0]; } // remove(int index); remove(Integer) removes the value
+      const k=it.findIndex(x=>same(a[0],x)); if(k>=0) it.splice(k,1); return B(k>=0);
+    }
+    case 'size': return I(L);
+    case 'isEmpty': return B(L===0);
+    case 'clear': it.length=0; return VOID;
+    case 'contains': return B(it.some(x=>same(a[0],x)));
+    case 'indexOf': return I(it.findIndex(x=>same(a[0],x)));
+  }
+  jerr('ArrayList.'+nm+'() isn’t supported in this visualizer',n.line);
+}
+const JTYPE={long:'java.lang.Long',int:'java.lang.Integer',double:'java.lang.Double',String:'java.lang.String',char:'java.lang.Character',boolean:'java.lang.Boolean'};
+function jformat(args,line){
+  if(!args.length||args[0].t!=='String') jerr('printf needs a format string first',line);
+  let i=1;
+  return args[0].v.replace(/%(-)?(0)?(\d+)?(?:\.(\d+))?([a-zA-Z%])/g,(m,left,zero,w,prec,c)=>{
+    if(c==='n') return '\n';
+    if(c==='%') return '%';
+    if(!'dfsScbBxXoeEC'.includes(c)){
+      if('hHgGaAtT'.includes(c)) jerr('printf %'+c+' isn’t supported in this visualizer',line);
+      jerr("UnknownFormatConversionException: Conversion = '"+c+"'",line);
+    }
+    const a=args[i++];
+    if(!a) jerr("MissingFormatArgumentException: Format specifier '"+m+"'",line);
+    let s; const intLike=a.t==='int'||a.t==='long';
+    if(c==='d'){ if(!intLike) jerr('IllegalFormatConversionException: d != '+(JTYPE[a.t]||a.t),line); s=String(a.v); }
+    else if(c==='x'||c==='X'||c==='o'){ if(!intLike) jerr('IllegalFormatConversionException: '+c+' != '+(JTYPE[a.t]||a.t),line);
+      const u=a.t==='long'?BigInt.asUintN(64,BigInt(a.v)):BigInt(a.v>>>0); s=u.toString(c==='o'?8:16); if(c==='X') s=s.toUpperCase(); }
+    else if(c==='f'||c==='e'||c==='E'){ if(a.t!=='double') jerr('IllegalFormatConversionException: '+c+' != '+(JTYPE[a.t]||a.t),line);
+      const pr=prec===undefined?6:+prec;
+      if(c==='f') s=a.v.toFixed(pr);
+      else { s=a.v.toExponential(pr).replace(/e([+-])(\d)$/,'e$10$2'); if(c==='E') s=s.toUpperCase(); } }
+    else if(c==='c'||c==='C'){ s=a.t==='char'?a.v:String.fromCharCode(num(a)); if(c==='C') s=s.toUpperCase(); }
+    else if(c==='b'||c==='B'){ s=String(a.t==='boolean'?a.v:a.t!=='null'); if(c==='B') s=s.toUpperCase(); }
+    else { s=str(a); if(c==='S') s=s.toUpperCase(); }
+    if(w&&s.length<+w){
+      const W=+w;
+      if(left) s=s.padEnd(W);
+      else if(zero&&'dfxXoeE'.includes(c)) s=s[0]==='-'?'-'+s.slice(1).padStart(W-1,'0'):s.padStart(W,'0');
+      else s=s.padStart(W);
+    }
+    return s;
+  });
+}
+function mathCall(n,a){
+  const nm=n.name, x=a.map(num), anyD=a.some(v=>v.t==='double'), anyL=a.some(v=>v.t==='long');
+  if(nm==='max'||nm==='min'){
+    if(anyD) return D(Math[nm](...x));
+    if(anyL){ const p=a.map(big); return LG(nm==='max'?(p[0]>p[1]?p[0]:p[1]):(p[0]<p[1]?p[0]:p[1])); }
+    return I(Math[nm](...x));
+  }
+  if(nm==='abs'){ if(a[0].t==='double') return D(Math.abs(x[0])); if(a[0].t==='long'){ const b=big(a[0]); return LG(b<0n?-b:b); } return I(Math.abs(x[0])|0); }
+  if(nm==='sqrt') return D(Math.sqrt(x[0]));
+  if(nm==='pow') return D(Math.pow(x[0],x[1]));
+  if(nm==='round') return a[0].t==='double'?LG(d2l(Math.floor(x[0]+0.5))):I(x[0]|0);
+  if(nm==='floor') return D(Math.floor(x[0]));
+  if(nm==='ceil') return D(Math.ceil(x[0]));
+  if(nm==='random') return D(Math.random());
+  jerr('Math.'+nm+'() isn’t supported in this visualizer',n.line);
+}
+function strCall(o,n,a){
+  if(STR_AR[n.name]&&!STR_AR[n.name].includes(a.length)) jerr('wrong number of arguments for String.'+n.name+'()',n.line);
+  if(n.name==='split'&&a.length===2) jerr('split(regex, limit) isn’t supported in this visualizer',n.line);
+  const s=o.v, nm=n.name;
+  if(nm==='length') return I(s.length);
+  if(nm==='charAt'){ const i=num(a[0]); if(i<0||i>=s.length) jerr('StringIndexOutOfBoundsException: index '+i+', length '+s.length,n.line); return C(s[i]); }
+  if(nm==='equals') return B(a[0].t==='String'&&a[0].v===s);
+  if(nm==='toUpperCase'){ const r=s.toUpperCase(); return r===s?o:S(r); }
+  if(nm==='toLowerCase'){ const r=s.toLowerCase(); return r===s?o:S(r); }
+  if(nm==='isEmpty') return B(s.length===0);
+  if(nm==='substring'){
+    const b=num(a[0]), e=a.length>1?num(a[1]):s.length;
+    if(b<0||e>s.length||b>e) jerr('StringIndexOutOfBoundsException: Range ['+b+', '+e+') out of bounds for length '+s.length,n.line);
+    return b===0&&e===s.length?o:S(s.substring(b,e));
+  }
+  if(a.some(x=>x.t==='null')) jerr('NullPointerException: argument of '+nm+'() is null',n.line);
+  const sv=x=>x.t==='int'?String.fromCharCode(x.v):x.t==='String'||x.t==='char'?x.v:str(x);
+  const same=r=>r===s?o:S(r);
+  const jcmp=(p,q)=>{ const k=Math.min(p.length,q.length); for(let i=0;i<k;i++) if(p[i]!==q[i]) return p.charCodeAt(i)-q.charCodeAt(i); return p.length-q.length; };
+  switch(nm){
+    case 'trim': return same(s.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g,''));
+    case 'indexOf': return I(s.indexOf(sv(a[0]),a.length>1?num(a[1]):0));
+    case 'lastIndexOf': return I(a.length>1?s.lastIndexOf(sv(a[0]),num(a[1])):s.lastIndexOf(sv(a[0])));
+    case 'contains': return B(s.includes(sv(a[0])));
+    case 'startsWith': return B(s.startsWith(sv(a[0]),a.length>1?num(a[1]):0));
+    case 'endsWith': return B(s.endsWith(sv(a[0])));
+    case 'replace': return same(s.split(sv(a[0])).join(sv(a[1])));
+    case 'equalsIgnoreCase': return B(a[0].t==='String'&&a[0].v.toLowerCase()===s.toLowerCase());
+    case 'compareTo': return I(jcmp(s,a[0].v));
+    case 'compareToIgnoreCase': return I(jcmp(s.toLowerCase(),a[0].v.toLowerCase()));
+    case 'concat': return a[0].v===''?o:S(s+a[0].v);
+    case 'repeat': { const k=num(a[0]); if(k<0) jerr('IllegalArgumentException: count is negative: '+k,n.line); return k===1?o:S(s.repeat(k)); }
+    case 'toCharArray': { const id=nextId++; heap[id]={kind:'arr',elem:'char',items:[...s].map(ch=>C(ch))}; return R(id); }
+    case 'split': {
+      let parts;
+      try{
+        const re=new RegExp(a[0].v);
+        if(s==='') parts=[''];
+        else{
+          parts=s.split(re).filter(x=>x!==undefined);
+          const m0=s.match(re); if(parts.length>1&&parts[0]===''&&m0&&m0.index===0&&m0[0]==='') parts.shift();
+          while(parts.length&&parts[parts.length-1]==='') parts.pop();
+        }
+      }catch(_){ jerr('PatternSyntaxException: bad pattern "'+a[0].v+'"',n.line); }
+      const id=nextId++; heap[id]={kind:'arr',elem:'String',items:parts.map(x=>S(x))}; return R(id);
+    }
+  }
+  jerr('String.'+nm+'() isn’t supported in this visualizer',n.line);
+}
+function call(n){
+  const f=cf(), A=()=>n.args.map(ev), sts=n.args.map(staticTypeOf);
+  if(n.obj===null){
+    const args=A();
+    const start=f.thisId!=null?classes[heap[f.thisId].cls]:classes[f.cls];
+    const r=start&&findMethod(start,n.name,args,sts);
+    if(!r) jerr('cannot find symbol: method '+n.name+' with '+args.length+' argument(s)',n.line);
+    if(!r.m.isStatic&&f.thisId==null) jerr('non-static method '+n.name+'() can’t be called from a static method',n.line);
+    return invoke(r.owner,r.m,r.m.isStatic?null:f.thisId,args,r.owner.name+'.'+r.m.name);
+  }
+  if(n.obj.k==='name'&&!hasName(n.obj.name)){
+    const cn=n.obj.name, args=A();
+    if(cn==='Math') return mathCall(n,args);
+    if(cn==='Integer'&&n.name==='parseInt'){
+      const s=args[0]&&args[0].v;
+      if(typeof s!=='string'||!/^[-+]?\d+$/.test(s)) jerr('NumberFormatException: For input string: "'+s+'"',n.line);
+      return I(parseInt(s,10));
+    }
+    if(cn==='String'&&n.name==='format') return S(jformat(args,n.line));
+    if((cn==='Integer'||cn==='Long'||cn==='Double')&&n.name==='valueOf'&&args[0]&&args[0].t!=='String') return bx(coerce(cn==='Integer'?'int':cn==='Long'?'long':'double',args[0]));
+    if(cn==='String'&&n.name==='valueOf') return args[0].t==='String'?args[0]:S(str(args[0]));
+    if(classes[cn]){
+      const r=findMethod(classes[cn],n.name,args,sts);
+      if(!r||!r.m.isStatic) jerr('cannot find static method '+cn+'.'+n.name,n.line);
+      return invoke(r.owner,r.m,null,args,r.owner.name+'.'+r.m.name);
+    }
+    jerr('cannot find symbol: '+cn,n.line);
+  }
+  const o=ev(n.obj), args=A();
+  if(o.t==='String') return strCall(o,n,args);
+  if(o.t!=='ref') jerr('NullPointerException: cannot call '+n.name+'() because the value is null',n.line);
+  const h=heap[o.v];
+  if(h.kind==='list') return listCall(h,n,args);
+  if(h.kind==='arr') jerr('arrays have no method '+n.name+'()',n.line);
+  const r=findMethod(classes[h.cls],n.name,args,sts);
+  if(!r){
+    if(isThrowable(h)&&!args.length){
+      if(n.name==='getMessage'||n.name==='getLocalizedMessage') return excMsg(o.v);
+      if(n.name==='printStackTrace'){ out+=excText(o.v)+'\n'; return VOID; }
+    }
+    if(n.name==='toString'&&!args.length) return S(str(o));
+    if(n.name==='equals'&&args.length===1) return B(args[0].t==='ref'&&args[0].v===o.v);
+    jerr('cannot find symbol: method '+n.name+' in '+h.cls,n.line);
+  }
+  return invoke(r.owner,r.m,r.m.isStatic?null:o.v,args,r.owner.name+'.'+r.m.name);
+}
+function invoke(cls,m,thisId,args,label){
+  if(frames.length>=30) jerr('StackOverflowError: too many nested calls');
+  if(!m.body) jerr('cannot call abstract method '+m.name+'()');
+  const f={label,cls:cls.name,thisId,scopes:[{}]};
+  m.params.forEach((pa,i)=>{ f.scopes[0][pa.name]={type:pa.type,val:coerce(pa.type,args[i]),hide:label==='main'}; });
+  frames.push(f);
+  let ret=VOID;
+  try{ execBlock(m.body); }catch(e){ if(e&&e.ret) ret=e.ret; else throw e; }
+  frames.pop();
+  return coerce(m.ret,ret);
+}
+function execBlock(b){
+  const f=cf(), n0=f.scopes.length; f.scopes.push({});
+  try{ b.body.forEach(exec); } finally { f.scopes.length=n0; }
+}
+function exec(s){
+  switch(s.k){
+    case 'block': return execBlock(s);
+    case 'empty': return;
+    case 'decl': {
+      snap(s.line);
+      s.vars.forEach(v=>{ const val=v.init?coerce(s.type,ev(v.init)):{t:'unset'}; const sc=cf().scopes; sc[sc.length-1][v.name]={type:s.type,val}; });
+      return;
+    }
+    case 'expr': snap(s.line); ev(s.e); return;
+    case 'if': snap(s.line); if(ev(s.c).v) exec(s.t); else if(s.e) exec(s.e); return;
+    case 'while': {
+      for(;;){
+        snap(s.line); if(!ev(s.c).v) break;
+        try{ exec(s.body); }catch(e){ if(e&&e.brk) break; if(!(e&&e.cont)) throw e; }
+      }
+      return;
+    }
+    case 'for': {
+      const f=cf(), n0=f.scopes.length; f.scopes.push({});
+      if(s.init){ if(s.init.k==='decl') exec(s.init); else { snap(s.line); s.init.forEach(ev); } }
+      for(;;){
+        snap(s.line); if(s.cond&&!ev(s.cond).v) break;
+        try{ exec(s.body); }catch(e){ if(e&&e.brk) break; if(!(e&&e.cont)) throw e; }
+        s.update.forEach(ev);
+      }
+      f.scopes.length=n0; return;
+    }
+    case 'foreach': {
+      const a=ev(s.iter); if(a.t!=='ref') jerr('NullPointerException: the array is null',s.line);
+      const f=cf(), n0=f.scopes.length;
+      for(const item of heap[a.v].items.slice()){
+        f.scopes.length=n0; f.scopes.push({[s.name]:{type:s.type,val:coerce(s.type,item)}});
+        snap(s.line);
+        try{ exec(s.body); }catch(e){ if(e&&e.brk) break; if(!(e&&e.cont)) throw e; }
+      }
+      f.scopes.length=n0; return;
+    }
+    case 'dowhile': {
+      snap(s.line);
+      for(;;){
+        try{ exec(s.body); }catch(e){ if(e&&e.brk) break; if(!(e&&e.cont)) throw e; }
+        snap(s.wl); if(!ev(s.c).v) break;
+      }
+      return;
+    }
+    case 'switch': {
+      snap(s.line); const v=ev(s.e);
+      if(v.t==='null') jerr('NullPointerException: the switch value is null',s.line);
+      let idx=-1, def=-1;
+      for(let i=0;i<s.cases.length&&idx<0;i++){
+        const c=s.cases[i]; if(!c.labels){ def=i; continue; }
+        for(const L of c.labels){ const lv=ev(L); if(v.t==='String'?(lv.t==='String'&&lv.v===v.v):(isNum(v)&&isNum(lv)&&num(v)===num(lv))){ idx=i; break; } }
+      }
+      if(idx<0) idx=def; if(idx<0) return;
+      const f=cf(), n0=f.scopes.length; f.scopes.push({});
+      try{
+        snap(s.cases[idx].line);
+        if(s.cases[idx].arrow) s.cases[idx].body.forEach(exec);
+        else for(let i=idx;i<s.cases.length;i++) s.cases[i].body.forEach(exec); // fall-through until break
+      }catch(e){ if(!(e&&e.brk)) throw e; }
+      finally{ f.scopes.length=n0; }
+      return;
+    }
+    case 'throw': {
+      snap(s.line); const v=ev(s.e);
+      if(v.t!=='ref') jerr('NullPointerException: cannot throw null',s.line);
+      if(!isThrowable(heap[v.v])) jerr('incompatible types: only exceptions can be thrown',s.line);
+      throw {jex:v.v};
+    }
+    case 'try': {
+      snap(s.line);
+      const f0=frames.length, tf=cf(), sc0=tf.scopes.length; let pending=null;
+      try{ execBlock(s.body); }
+      catch(e){
+        if(e&&(e.jerr||e.stop)) throw e;
+        frames.length=f0; tf.scopes.length=sc0;
+        if(e&&e.jex!==undefined){
+          const c=s.catches.find(c=>c.types.some(t=>isSubclass(heap[e.jex].cls,t)));
+          if(c){
+            tf.scopes.push({[c.name]:{type:c.types.join(' | '),val:R(e.jex)}});
+            try{ snap(c.line); execBlock(c.body); }
+            catch(e2){ if(e2&&(e2.jerr||e2.stop)) throw e2; pending=e2; }
+            finally{ tf.scopes.length=sc0; }
+          } else pending=e;
+        } else pending=e;
+      }
+      if(s.fin){ frames.length=f0; tf.scopes.length=sc0; snap(s.finLine); execBlock(s.fin); }
+      if(pending) throw pending;
+      return;
+    }
+    case 'return': snap(s.line); throw {ret:s.e?ev(s.e):VOID};
+    case 'brk': throw {brk:1};
+    case 'cont': throw {cont:1};
+  }
+}
+
+/* ---------- Compile-time checker ----------
+   Runs before the program. It only reports an error when it is SURE (like javac would).
+   Anything it can't figure out is allowed through, so valid programs are never rejected. */
+const NUMT=['byte','short','char','int','long','float','double'];
+const NRANK={byte:1,short:2,char:2,int:3,long:4,float:5,double:6};
+function cerr(line,msg){ const e=new Error('Compile error on line '+line+': '+msg); e.compile=true; throw e; }
+const isCls=t=>!!(t&&classes[t]);
+const baseClassOf=t=>{ if(!t) return null; const b=t.replace(/<.*$/,''); return classes[b]?b:null; };
+function promote(a,b){
+  if(!NUMT.includes(a)||(b!==undefined&&!NUMT.includes(b))) return null;
+  const s=[a,b===undefined?'int':b];
+  if(s.includes('double')) return 'double'; if(s.includes('float')) return 'float'; if(s.includes('long')) return 'long'; return 'int';
+}
+function compat(T,S){ // message if S can never be assigned to T, else null
+  if(!T||!S||T==='var'||S==='void'||T===S) return null;
+  const show=S==='null'?'<null>':S, bad='incompatible types: '+show+' cannot be converted to '+T;
+  const sNum=NUMT.includes(S), sArr=S.endsWith('[]');
+  if(NUMT.includes(T)){
+    if(sNum){
+      if(T==='char'||T==='short'||T==='byte'||S==='char') return null; // small constants like char c = 65 are allowed
+      return NRANK[S]>NRANK[T]?'incompatible types: possible lossy conversion from '+S+' to '+T:null;
+    }
+    return (S==='boolean'||S==='String'||S==='null'||isCls(S)||sArr)?bad:null;
+  }
+  if(T==='boolean') return (sNum||S==='String'||S==='null'||isCls(S)||sArr)?bad:null;
+  if(T==='String') return (sNum||S==='boolean'||isCls(S)||sArr)?bad:null;
+  if(isCls(T)){
+    if(sNum||S==='boolean'||S==='String'||sArr) return bad;
+    if(isCls(S)) return isSubclass(S,T)?null:bad;
+    return null;
+  }
+  if(T.endsWith('[]')){
+    if(sNum||S==='boolean'||S==='String'||isCls(S)) return bad;
+    if(sArr&&(NUMT.includes(T.slice(0,-2))||NUMT.includes(S.slice(0,-2)))) return bad;
+  }
+  return null;
+}
+function fieldDecl(cn,name){ for(let c=classes[cn];c;c=classes[c.parent]){ const f=c.fields.find(x=>x.name===name); if(f) return {f,owner:c}; } return null; }
+function memberCands(cn,name,argc,ctor){
+  const out=[], seen=new Set();
+  if(ctor){ const c=classes[cn]; if(c) c.ctors.forEach(m=>{ if(m.params.length===argc) out.push({m,owner:c}); }); return out; }
+  for(let c=classes[cn];c;c=classes[c.parent]) c.methods.forEach(m=>{
+    if(m.name!==name||m.params.length!==argc) return;
+    const sig=m.params.map(x=>x.type).join(','); if(seen.has(sig)) return; seen.add(sig); out.push({m,owner:c});
+  });
+  return out;
+}
+const isCheckedExc=t=>isCls(t)&&isSubclass(t,'Throwable')&&!isSubclass(t,'RuntimeException')&&!isSubclass(t,'Error');
+function needCatch(t,line,ctx){
+  if(ctx.noExc||!isCheckedExc(t)) return;
+  if(ctx.catchStack.some(ts=>ts.some(c=>isSubclass(t,c)))) return;
+  if((ctx.method.throws||[]).some(c=>isSubclass(t,c))) return;
+  cerr(line,'unreported exception '+t+'; must be caught or declared to be thrown');
+}
+function memberAll(cn,name,ctor){
+  if(ctor){ const c=classes[cn]; return c?c.ctors.map(m=>({m,owner:c})):[]; }
+  const out=[]; for(let c=classes[cn];c;c=classes[c.parent]) c.methods.forEach(m=>{ if(m.name===name) out.push({m,owner:c}); });
+  return out;
+}
+// cands = methods/constructors with the right number of arguments; all = every one with that name
+function useMembers(cands,line,ctx,label,ats,argNodes,all){
+  if(!cands.length){
+    if(all&&all.length>1&&ats&&ats.every(t=>t)){
+      const what=all[0].m.name==='<init>'?'constructor':'method';
+      cerr(line,'no suitable '+what+' found for '+label+'('+(ats.length?ats.map(t=>t==='null'?'<null>':t).join(','):'no arguments')+')');
+    }
+    if(all&&all.length===1){ const x=all[0]; cerr(line,(x.m.name==='<init>'?'constructor '+x.owner.name:'method '+x.m.name)+' in class '+x.owner.name+' cannot be applied to given types;'); }
+    return null;
+  }
+  const c0=cands[0];
+  if(cands.every(c=>c.m.isPrivate&&c.owner.name!==ctx.cls.name))
+    cerr(line,label+'('+c0.m.params.map(x=>x.type).join(',')+') has private access in '+c0.owner.name);
+  const showT=t=>t==='null'?'<null>':t;
+  if(ats&&cands.length>1&&ats.every(t=>t)&&ats.includes('null')){
+    const app=cands.filter(c=>c.m.params.every((pa,i)=>!compat(pa.type,ats[i])));
+    const sub=(a,b)=>a===b||b==='Object'||(isCls(a)&&isCls(b)&&isSubclass(a,b));
+    const best=app.filter(c=>app.every(o=>o===c||c.m.params.every((pa,i)=>sub(pa.type,o.m.params[i].type))));
+    if(app.length>1&&!best.length) cerr(line,'reference to '+label+' is ambiguous');
+  }
+  if(ats&&cands.length>1&&ats.every(t=>t)){ // overloads exist but none of them accepts these arguments
+    const ok=cands.some(c=>c.m.params.every((pa,i)=>!compat(pa.type,ats[i])));
+    if(!ok) cerr(line,'no suitable '+(c0.m.name==='<init>'?'constructor':'method')+' found for '+label+'('+ats.map(showT).join(',')+')');
+  }
+  if(ats&&cands.length===1){ // wrong argument type (only when there is no overloading to choose from)
+    for(let i=0;i<c0.m.params.length;i++){ const msg=compat(c0.m.params[i].type,ats[i]); if(msg) cerr((argNodes&&argNodes[i]&&argNodes[i].line)||line,msg); }
+  }
+  const th=c0.m.throws||[];
+  if(cands.every(c=>(c.m.throws||[]).join()===th.join())) th.forEach(t=>needCatch(t,line,ctx));
+  return cands.every(c=>c.m.ret===c0.m.ret)?c0.m.ret:null;
+}
+const STR_AR={length:[0],charAt:[1],equals:[1],isEmpty:[0],substring:[1,2],toUpperCase:[0],toLowerCase:[0],trim:[0],indexOf:[1,2],lastIndexOf:[1,2],
+  contains:[1],startsWith:[1,2],endsWith:[1],replace:[2],equalsIgnoreCase:[1],compareTo:[1],compareToIgnoreCase:[1],concat:[1],repeat:[1],split:[1,2],toCharArray:[0]};
+const STR_SIG={charAt:[['int']],substring:[['int'],['int','int']],indexOf:[['int'],['String'],['int','int'],['String','int']],
+  lastIndexOf:[['int'],['String'],['int','int'],['String','int']],contains:[['CharSequence']],startsWith:[['String'],['String','int']],
+  endsWith:[['String']],replace:[['char','char'],['CharSequence','CharSequence']],equals:[['Object']],equalsIgnoreCase:[['String']],
+  compareTo:[['String']],compareToIgnoreCase:[['String']],concat:[['String']],repeat:[['int']],split:[['String'],['String','int']]};
+const LIST_SIG=E=>({add:[[E],['int',E]],get:[['int']],set:[['int',E]],remove:[['int'],['Object']],contains:[['Object']],indexOf:[['Object']]});
+const LIST_AR={add:[1,2],get:[1],set:[2],remove:[1],size:[0],isEmpty:[0],clear:[0],contains:[1],indexOf:[1]};
+function condCheck(c,ctx,da){ const t=cx(c,ctx,da); const m=t&&compat('boolean',t); if(m) cerr(c.line,m); }
+const WRAP_OF={Integer:'int',Long:'long',Double:'double',Character:'char',Boolean:'boolean',Short:'short',Byte:'byte',Float:'float'};
+function boxCompat(E,S){
+  if(!S||S==='null') return null;
+  if(WRAP_OF[E]) return (S===WRAP_OF[E]||S===E)?null:'incompatible types: '+S+' cannot be converted to '+E;
+  if(E==='String'||isCls(E)) return compat(E,S);
+  return null;
+}
+// value of a compile-time constant expression (Java value) or null
+function constVal(n,ctx,d){
+  if(!n||d>20) return null;
+  switch(n.k){
+    case 'lit': return (n.val.t==='null'||n.val.t==='ref')?null:n.val;
+    case 'name': { const v=lookupVar(ctx,n.name); if(v) return v.cv||null; const fd=fieldDecl(ctx.cls.name,n.name);
+      return fd&&fd.f.isFinal&&fd.f.init?constVal(fd.f.init,{cls:fd.owner,scopes:[]},d+1):null; }
+    case 'field': { if(n.obj.k==='name'&&!lookupVar(ctx,n.obj.name)&&classes[n.obj.name]){ const fd=fieldDecl(n.obj.name,n.name);
+      return fd&&fd.f.isFinal&&fd.f.isStatic&&fd.f.init?constVal(fd.f.init,{cls:fd.owner,scopes:[]},d+1):null; } return null; }
+    case 'bin': {
+      if(!['+','-','*'].includes(n.op)) return null;
+      const a=constVal(n.l,ctx,d+1), b=constVal(n.r,ctx,d+1); if(!a||!b) return null;
+      if(n.op==='+'&&(a.t==='String'||b.t==='String')) return {t:'String',v:litStr(a)+litStr(b)};
+      if(a.t==='int'&&b.t==='int'){ const x=a.v,y=b.v; return I(n.op==='+'?(x+y)|0:n.op==='-'?(x-y)|0:Math.imul(x,y)); }
+      return null;
+    }
+  }
+  return null;
+}
+function finalCheck(tg,ctx,da){
+  if(tg.k==='name'){
+    const v=lookupVar(ctx,tg.name);
+    if(v){
+      if(v.isFinal&&v.isParam) cerr(tg.line,'final parameter '+tg.name+' may not be assigned');
+      if(v.isFinal&&v.hasInit) cerr(tg.line,'cannot assign a value to final variable '+tg.name);
+      if(v.isFinal&&da&&da.has(v.id)) cerr(tg.line,'variable '+tg.name+' might already have been assigned');
+      return;
+    }
+  }
+  const fd=tg._fd; if(!fd||!fd.f.isFinal) return;
+  const okCtor=ctx.method&&ctx.method.name==='<init>'&&fd.owner===ctx.cls&&!fd.f.isStatic&&!fd.f.init&&
+    (tg.k==='name'||(tg.k==='field'&&!tg.sup&&tg.obj.k==='this'));
+  if(!okCtor) cerr(tg.line,'cannot assign a value to final variable '+tg.name);
+  if(da){ if(da.has('F:'+tg.name)) cerr(tg.line,'variable '+tg.name+' might already have been assigned'); da.add('F:'+tg.name); }
+}
+function lookupVar(ctx,name){ for(let i=ctx.scopes.length-1;i>=0;i--){ const v=ctx.scopes[i].get(name); if(v) return v; } return null; }
+let cvarSeq=0;
+function declareVar(ctx,name,info,da,assigned){ const v=Object.assign({id:++cvarSeq},info); ctx.scopes[ctx.scopes.length-1].set(name,v); if(assigned&&da) da.add(v.id); return v; }
+const isClassName=(ctx,n)=>n.k==='name'&&!lookupVar(ctx,n.name)&&!fieldDecl(ctx.cls.name,n.name)&&classes[n.name];
+function checkPrivField(fd,line,ctx,name){ if(fd&&fd.f.isPrivate&&fd.owner.name!==ctx.cls.name) cerr(line,name+' has private access in '+fd.owner.name); }
+
+// Type of an expression (null = not sure). Also checks private access, uninitialized use, checked exceptions inside it.
+function cx(n,ctx,da){
+  if(!n) return null;
+  switch(n.k){
+    case 'lit': return n.val.t==='ref'?null:n.val.t;
+    case 'this': return ctx.cls.name;
+    case 'name': {
+      const v=lookupVar(ctx,n.name);
+      if(v){ if(da&&!da.has(v.id)) cerr(n.line,'variable '+n.name+' might not have been initialized'); return v.type; }
+      const fd=fieldDecl(ctx.cls.name,n.name); checkPrivField(fd,n.line,ctx,n.name); n._fd=fd;
+      return fd?fd.f.type:null;
+    }
+    case 'field': {
+      if(n.sup){ const fd=fieldDecl(ctx.cls.parent,n.name); checkPrivField(fd,n.line,ctx,n.name); n._fd=fd; return fd?fd.f.type:null; }
+      if(n.obj.k==='name'&&!lookupVar(ctx,n.obj.name)&&!fieldDecl(ctx.cls.name,n.obj.name)&&!classes[n.obj.name]&&WRAP_CONST[n.obj.name])
+        return n.obj.name==='Long'?'long':'int';
+      if(isClassName(ctx,n.obj)){ const fd=fieldDecl(n.obj.name,n.name); checkPrivField(fd,n.line,ctx,n.name); n._fd=fd; return fd?fd.f.type:null; }
+      const ot=cx(n.obj,ctx,da);
+      if(ot&&(NUMT.includes(ot)||ot==='boolean')) cerr(n.line,ot+' cannot be dereferenced');
+      if(ot&&ot.endsWith('[]')) return n.name==='length'?'int':null;
+      const bc=baseClassOf(ot); if(!bc) return null;
+      const fd=fieldDecl(bc,n.name); checkPrivField(fd,n.line,ctx,n.name); n._fd=fd;
+      return fd?fd.f.type:null;
+    }
+    case 'index': { const ot=cx(n.obj,ctx,da); cx(n.idx,ctx,da); return ot&&ot.endsWith('[]')?ot.slice(0,-2):null; }
+    case 'un': { const t=cx(n.e,ctx,da); return n.op==='!'?'boolean':promote(t); }
+    case 'cast': cx(n.e,ctx,da); return n.type;
+    case 'bin': {
+      const a=cx(n.l,ctx,da), b=cx(n.r,ctx,da);
+      if(n.op==='+'&&(a==='String'||b==='String')){ const cv=constVal(n,ctx,0); if(cv&&cv.t==='String') n.cstr=cv.v; return 'String'; }
+      if(['+','-','*','/','%'].includes(n.op)) return promote(a,b);
+      return 'boolean';
+    }
+    case 'tern': {
+      condCheck(n.c,ctx,da); const a=cx(n.a,ctx,da), b=cx(n.b,ctx,da);
+      if(a&&a===b) return a;
+      if(NUMT.includes(a)&&NUMT.includes(b)){
+        const fits=(t,node)=>t==='int'&&node.k==='lit'&&node.val.v>=0&&node.val.v<=65535; // char with a small int constant stays char
+        if((a==='char'&&fits(b,n.b))||(b==='char'&&fits(a,n.a))){ n.conv='char'; return 'char'; }
+        const r=promote(a,b); n.conv=r; return r;
+      }
+      return null;
+    }
+    case 'assign': {
+      const tg=n.target;
+      if(tg.k==='name'){
+        const v=lookupVar(ctx,tg.name);
+        if(v){
+          if(n.op!=='='&&da&&!da.has(v.id)) cerr(tg.line,'variable '+tg.name+' might not have been initialized');
+          finalCheck(tg,ctx,da);
+          const vt=cx(n.value,ctx,da);
+          if(n.op==='='){ const m=compat(v.type,vt); if(m) cerr(n.value.line||n.line,m); }
+          if(da) da.add(v.id); return v.type;
+        }
+      }
+      const tt=cx(tg,ctx,da); finalCheck(tg,ctx,da); const vt=cx(n.value,ctx,da);
+      if(n.op==='='){ const m=compat(tt,vt); if(m) cerr(n.value.line||n.line,m); }
+      return tt;
+    }
+    case 'incdec': { const t=cx(n.target,ctx,da); finalCheck(n.target,ctx,da); if(n.target.k==='name'){ const v=lookupVar(ctx,n.target.name); if(v&&da) da.add(v.id); } return t; }
+    case 'print': cx(n.arg,ctx,da); return 'void';
+    case 'printf': n.args.forEach(a=>cx(a,ctx,da)); return 'void';
+    case 'newarr': n.dims.forEach(d=>cx(d,ctx,da)); return n.elem+'[]'.repeat(n.dims.length+n.extra);
+    case 'arrlit': n.items.forEach(it=>{ const t=cx(it,ctx,da); const m=compat(n.elem,t); if(m) cerr(it.line||n.line,m); }); return n.elem+'[]';
+    case 'new': {
+      const ats=n.args.map(a=>cx(a,ctx,da));
+      if(n.cls==='String') return 'String';
+      if(n.cls==='ArrayList') return n.gen?'ArrayList<'+n.gen+'>':null;
+      const c=classes[n.cls]; if(!c) return null;
+      if(c.isAbstract&&!c.native) cerr(n.line,n.cls+' is abstract; cannot be instantiated');
+      if(!c.native) useMembers(memberCands(n.cls,null,n.args.length,true),n.line,ctx,n.cls,ats,n.args,memberAll(n.cls,null,true));
+      return n.cls;
+    }
+    case 'superctor': { const ats=n.args.map(a=>cx(a,ctx,da)); const P=ctx.cls.parent; if(P&&classes[P]&&!classes[P].native) useMembers(memberCands(P,null,n.args.length,true),n.line,ctx,P,ats,n.args,memberAll(P,null,true)); return 'void'; }
+    case 'thisctor': { const ats=n.args.map(a=>cx(a,ctx,da)); const cn=ctx.cls.name; useMembers(memberCands(cn,null,n.args.length,true),n.line,ctx,cn,ats,n.args,memberAll(cn,null,true)); return 'void'; }
+    case 'supercall': { const ats=n.args.map(a=>cx(a,ctx,da)); const P=ctx.cls.parent; return P?useMembers(memberCands(P,n.name,n.args.length),n.line,ctx,n.name,ats,n.args,memberAll(P,n.name)):null; }
+    case 'call': {
+      let tcls=null;
+      if(n.obj===null) tcls=ctx.cls.name;
+      else if(n.obj.k==='name'&&!lookupVar(ctx,n.obj.name)&&!fieldDecl(ctx.cls.name,n.obj.name)&&!classes[n.obj.name]&&['Math','Integer','String','Long','Double'].includes(n.obj.name)){
+        const cn=n.obj.name, ts=n.args.map(a=>cx(a,ctx,da)), nm=n.name;
+        if(cn==='Math'){
+          if(['sqrt','pow','floor','ceil','random'].includes(nm)) return 'double';
+          if(nm==='round') return ts[0]==='double'?'long':['int','char','short','byte','long'].includes(ts[0])?'int':null;
+          if(nm==='abs') return promote(ts[0]); if(nm==='max'||nm==='min') return promote(ts[0],ts[1]);
+          return null;
+        }
+        if(cn==='Integer'&&nm==='parseInt') return 'int';
+        if(cn==='String'&&(nm==='format'||nm==='valueOf')) return 'String';
+        if(nm==='valueOf') return cn;
+        return null;
+      }
+      else if(isClassName(ctx,n.obj)){
+        n.args.forEach(a=>cx(a,ctx,da));
+        const cn=n.obj.name;
+        if(cn==='Math'&&!classes.Math){ const ts=n.args.map(a=>cx(a,ctx,null));
+          if(n.name==='sqrt'||n.name==='pow'||n.name==='floor'||n.name==='ceil'||n.name==='random') return 'double';
+          if(n.name==='round') return 'long';
+          if(n.name==='abs') return promote(ts[0]); if(n.name==='max'||n.name==='min') return promote(ts[0],ts[1]); return null; }
+        if(cn==='Math'&&!classes.Math&&n.name==='round') return 'long';
+        if(cn==='Math'&&!classes.Math&&(n.name==='floor'||n.name==='ceil'||n.name==='random')) return 'double';
+        if(cn==='Integer'&&n.name==='parseInt') return 'int';
+        if(WRAP_OF[cn]&&n.name==='valueOf'&&!classes[cn]) return cn;
+        if(cn==='String'&&(n.name==='format'||n.name==='valueOf')) return 'String';
+        tcls=cn;
+        const ats=n.args.map(a=>cx(a,ctx,null));
+        return classes[tcls]&&!classes[tcls].native?useMembers(memberCands(tcls,n.name,n.args.length),n.line,ctx,n.name,ats,n.args,memberAll(tcls,n.name)):null;
+      }
+      else{
+        const ot=cx(n.obj,ctx,da);
+        if(ot&&(NUMT.includes(ot)||ot==='boolean')) cerr(n.line,ot+' cannot be dereferenced');
+        if(ot==='String'||(ot&&/^(?:ArrayList|List)<.+>$/.test(ot))){
+          const isS=ot==='String', E=isS?null:/^(?:ArrayList|List)<(.+)>$/.exec(ot)[1];
+          const sigs=isS?STR_SIG[n.name]:LIST_SIG(E)[n.name];
+          if(sigs){
+            const ats=n.args.map(a=>cx(a,ctx,da));
+            const bad=(p,t)=>{ // message if argument type t can't be passed to parameter p, else null
+              if(!t||p==='Object') return null;
+              if(p==='char') return t==='char'?null:'incompatible types: '+(t==='null'?'<null>':t)+' cannot be converted to char';
+              if(p==='CharSequence'){ const m=compat('String',t); return m?'incompatible types: '+t+' cannot be converted to CharSequence':null; }
+              if(p===E) return boxCompat(E,t);
+              return compat(p,t);
+            };
+            const same=sigs.filter(s=>s.length===n.args.length);
+            if(same.length&&!same.some(s=>s.every((pt,i)=>!bad(pt,ats[i])))){
+              if(same.length===1){ const s=same[0]; for(let i=0;i<s.length;i++){ const m=bad(s[i],ats[i]); if(m) cerr((n.args[i]&&n.args[i].line)||n.line,m); } }
+              else if(ats.every(t=>t)) cerr(n.line,'no suitable method found for '+n.name+'('+ats.map(t=>t==='null'?'<null>':t).join(',')+')');
+            }
+          }
+          const tab=isS?STR_AR:LIST_AR, ar=tab[n.name];
+          if(ar&&!ar.includes(n.args.length)){
+            const ats=n.args.map(a=>cx(a,ctx,da));
+            if(ar.length===1) cerr(n.line,'method '+n.name+' in class '+(isS?'String':'ArrayList<E>')+' cannot be applied to given types;');
+            if(ats.every(t=>t)) cerr(n.line,'no suitable method found for '+n.name+'('+(ats.length?ats.join(','):'no arguments')+')');
+          }
+        }
+        if(ot==='String'){ n.args.forEach(a=>cx(a,ctx,da));
+          return {length:'int',charAt:'char',equals:'boolean',isEmpty:'boolean',substring:'String',toUpperCase:'String',toLowerCase:'String',
+            trim:'String',indexOf:'int',lastIndexOf:'int',contains:'boolean',startsWith:'boolean',endsWith:'boolean',replace:'String',
+            equalsIgnoreCase:'boolean',compareTo:'int',compareToIgnoreCase:'int',concat:'String',repeat:'String',split:'String[]',toCharArray:'char[]'}[n.name]||null; }
+        const lm=ot&&/^(?:ArrayList|List)<(.+)>$/.exec(ot);
+        if(lm){ // ArrayList<E>: check the element type
+          const E=lm[1], ats=n.args.map(a=>cx(a,ctx,da));
+          const chk=i=>{ const m=boxCompat(E,ats[i]); if(m) cerr((n.args[i]&&n.args[i].line)||n.line,m); };
+          if(n.name==='add') chk(n.args.length===2?1:0);
+          if(n.name==='set'&&n.args.length===2) chk(1);
+          if(n.name==='get'||n.name==='set') return E;
+          if(n.name==='size'||n.name==='indexOf') return 'int';
+          if(n.name==='isEmpty'||n.name==='contains') return 'boolean';
+          if(n.name==='remove') return ats[0]==='int'?E:'boolean';
+          return null;
+        }
+        tcls=baseClassOf(ot);
+      }
+      const ats=n.args.map(a=>cx(a,ctx,da));
+      if(!tcls||!classes[tcls]||classes[tcls].native) return null;
+      return useMembers(memberCands(tcls,n.name,n.args.length),n.line,ctx,n.name,ats,n.args,memberAll(tcls,n.name));
+    }
+  }
+  return null;
+}
+
+// Is the expression a compile-time constant? {v:value} | 'no' | 'maybe'
+function constOf(n,ctx){
+  if(!n) return 'no';
+  switch(n.k){
+    case 'lit': return n.val.t==='null'?'no':{v:n.val.v};
+    case 'name': { const v=lookupVar(ctx,n.name); if(v) return v.isFinal?'maybe':'no'; const fd=fieldDecl(ctx.cls.name,n.name); return fd?(fd.f.isFinal?'maybe':'no'):'maybe'; }
+    case 'field': return 'maybe';
+    case 'un': case 'cast': { const a=constOf(n.e,ctx); if(typeof a==='string') return a; if(n.k==='cast') return 'maybe'; return n.op==='!'?{v:!a.v}:n.op==='-'?{v:-a.v}:{v:a.v}; }
+    case 'bin': {
+      const a=constOf(n.l,ctx), b=constOf(n.r,ctx);
+      if(a==='no'||b==='no') return 'no'; if(a==='maybe'||b==='maybe') return 'maybe';
+      const x=a.v, y=b.v;
+      switch(n.op){ case '&&': return {v:x&&y}; case '||': return {v:x||y}; case '==': return {v:x===y}; case '!=': return {v:x!==y};
+        case '<': return {v:x<y}; case '>': return {v:x>y}; case '<=': return {v:x<=y}; case '>=': return {v:x>=y}; }
+      return 'maybe';
+    }
+    case 'tern': { const c=constOf(n.c,ctx), a=constOf(n.a,ctx), b=constOf(n.b,ctx); if([c,a,b].includes('no')) return 'no'; return 'maybe'; }
+  }
+  return 'no';
+}
+const condTrue=(c,ctx)=>{ if(!c) return 'yes'; const r=constOf(c,ctx); return r==='maybe'?'maybe':(typeof r==='object'&&r.v===true)?'yes':'no'; };
+function hasBreak(s){ if(!s) return false; switch(s.k){ case 'brk': return true; case 'block': return s.body.some(hasBreak); case 'if': return hasBreak(s.t)||hasBreak(s.e);
+  case 'try': return hasBreak(s.body)||s.catches.some(c=>hasBreak(c.body))||hasBreak(s.fin); } return false; }
+function hasCont(s){ if(!s) return false; switch(s.k){ case 'cont': return true; case 'block': return s.body.some(hasCont); case 'if': return hasCont(s.t)||hasCont(s.e);
+  case 'try': return hasCont(s.body)||s.catches.some(c=>hasCont(c.body))||hasCont(s.fin); case 'switch': return s.cases.some(c=>c.body.some(hasCont)); } return false; }
+const ccOr=(...a)=>a.includes('yes')?'yes':a.includes('maybe')?'maybe':'no';
+const ccAnd=(a,b)=>(a==='no'||b==='no')?'no':(a==='maybe'||b==='maybe')?'maybe':'yes';
+const daMeet=(a,b)=>a===null?b:b===null?a:new Set([...a].filter(x=>b.has(x)));
+const daCopy=d=>d===null?null:new Set(d);
+const daUnion=(a,b)=>a===null||b===null?(a||b):new Set([...a,...b]);
+
+// Check a list of statements in order. Returns {cc: can it complete normally ('yes'|'no'|'maybe'), da: assigned vars}
+function cseq(list,ctx,da){
+  let cc='yes', worst='yes';
+  for(const s of list){
+    if(cc==='no') cerr(s.line||'?','unreachable statement');
+    const r=cs(s,ctx,da); cc=r.cc; da=r.da;
+    if(cc==='no') worst='no'; else if(cc==='maybe'&&worst==='yes') worst='maybe';
+  }
+  return {cc:worst==='no'?'no':worst==='maybe'?'maybe':cc, da};
+}
+function cblock(b,ctx,da){ ctx.scopes.push(new Map()); try{ return cseq(b.body,ctx,da); } finally{ ctx.scopes.pop(); } }
+function cs(s,ctx,da){
+  const done=d=>({cc:'yes',da:d});
+  switch(s.k){
+    case 'block': return cblock(s,ctx,da);
+    case 'empty': return done(da);
+    case 'decl': {
+      s.vars.forEach(v=>{
+        if(v.init){ const t=cx(v.init,ctx,da); const m=compat(s.type,t); if(m) cerr(v.init.line||s.line,m); }
+        declareVar(ctx,v.name,{type:s.type,isFinal:!!s.isFinal,hasInit:!!v.init,cv:s.isFinal&&v.init?constVal(v.init,ctx,0):null},da,!!v.init);
+      });
+      return done(da);
+    }
+    case 'expr': cx(s.e,ctx,da); return done(da);
+    case 'if': {
+      condCheck(s.c,ctx,da);
+      const t=cs(s.t,ctx,daCopy(da)), e=s.e?cs(s.e,ctx,daCopy(da)):{cc:'yes',da};
+      return {cc:s.e?ccOr(t.cc,e.cc):'yes', da:daMeet(t.cc==='no'?null:t.da,e.cc==='no'?null:e.da)};
+    }
+    case 'while': case 'for': {
+      ctx.scopes.push(new Map());
+      try{
+        if(s.k==='for'&&s.init){ if(s.init.k==='decl') cs(s.init,ctx,da); else s.init.forEach(x=>cx(x,ctx,da)); }
+        const cond=s.k==='while'?s.c:s.cond; if(cond) condCheck(cond,ctx,da);
+        ctx.brk.push([]); ctx.loop++; let b; try{ b=cs(s.body,ctx,daCopy(da)); } finally{ ctx.loop--; var bs=ctx.brk.pop(); }
+        if(s.k==='for') s.update.forEach(x=>cx(x,ctx,b.cc==='no'?null:daCopy(b.da)));
+        const ct=condTrue(cond,ctx), br=hasBreak(s.body);
+        const cc=ct==='yes'?(br?'yes':'no'):ct==='maybe'?(br?'yes':'maybe'):'yes';
+        // assigned after the loop = assigned when the condition is false AND before every break
+        let after;
+        if(ct==='yes') after=bs.reduce((x,y)=>daMeet(x,y),null);
+        else if(ct==='no') after=bs.reduce((x,y)=>daMeet(x,y),da);
+        else after=bs.reduce((x,y)=>daUnion(x,y),daUnion(da,b.cc==='no'?null:b.da));
+        return {cc,da:cc==='no'?null:after};
+      } finally{ ctx.scopes.pop(); }
+    }
+    case 'foreach': {
+      const it=cx(s.iter,ctx,da);
+      if(it){
+        const lm=/^(?:ArrayList|List)<(.+)>$/.exec(it);
+        const elem=it.endsWith('[]')?it.slice(0,-2):lm?(WRAP_OF[lm[1]]||lm[1]):null;
+        if(elem){ const m=compat(s.type,elem); if(m) cerr(s.line,m); }
+        else if(NUMT.includes(it)||it==='boolean'||it==='String'||isCls(it)) cerr(s.line,'for-each not applicable to expression type');
+      }
+      ctx.scopes.push(new Map());
+      try{ const inner=daCopy(da); declareVar(ctx,s.name,{type:s.type},inner,true); ctx.loop++; try{ cs(s.body,ctx,inner); } finally{ ctx.loop--; } return done(da); }
+      finally{ ctx.scopes.pop(); }
+    }
+    case 'dowhile': {
+      ctx.brk.push([]); ctx.loop++; let b; try{ b=cs(s.body,ctx,daCopy(da)); } finally{ ctx.loop--; var bs=ctx.brk.pop(); }
+      const afterBody=b.cc==='no'&&!hasCont(s.body)?null:(b.cc==='no'?da:b.da);
+      if(afterBody!==null) condCheck(s.c,ctx,afterBody);
+      const ct=condTrue(s.c,ctx), br=hasBreak(s.body);
+      let cc; if(br) cc='yes'; else if(afterBody===null) cc='no'; else cc=ct==='yes'?'no':ct==='maybe'?'maybe':(b.cc==='maybe'?'maybe':'yes');
+      let after=ct==='maybe'?bs.reduce((x,y)=>daUnion(x,y),afterBody||da):bs.reduce((x,y)=>daMeet(x,y),ct==='yes'?null:afterBody);
+      if(after===null) after=afterBody||da;
+      return {cc,da:cc==='no'?null:after};
+    }
+    case 'switch': {
+      const st=cx(s.e,ctx,da);
+      if(st==='boolean') cerr(s.e.line||s.line,'incompatible types: boolean cannot be converted to int (switch can’t use a boolean)');
+      if(st==='long'||st==='double'||st==='float') cerr(s.e.line||s.line,'incompatible types: possible lossy conversion from '+st+' to int (switch can’t use a '+st+')');
+      ctx.scopes.push(new Map());
+      try{
+        let hasDef=false, last='yes', any='no', ends=da;
+        s.cases.forEach(c=>{
+          if(!c.labels) hasDef=true;
+          else c.labels.forEach(l=>{ const lt=cx(l,ctx,da); if(st&&lt&&(st==='String'||['int','char','short','byte'].includes(st))){ const m=compat(st,lt); if(m) cerr(l.line||c.line,m); } });
+          ctx.brk.push([]); ctx.sw++; let r; try{ r=c.arrow?cs(c.body[0],ctx,daCopy(da)):cseq(c.body,ctx,daCopy(da)); } finally{ ctx.sw--; ctx.brk.pop().forEach(x=>{ ends=daUnion(ends,x); }); }
+          last=r.cc; any=ccOr(any,r.cc); if(r.cc!=='no') ends=daUnion(ends,r.da);
+        });
+        const br=s.cases.some(c=>c.body.some(hasBreak));
+        const cc=(!hasDef||br)?'yes':(s.cases.some(c=>c.arrow)?any:last);
+        return {cc,da:cc==='no'?null:(hasDef?ends:da)};
+      } finally{ ctx.scopes.pop(); }
+    }
+    case 'try': {
+      ctx.catchStack.push(s.catches.flatMap(c=>c.types));
+      let t; try{ t=cblock(s.body,ctx,daCopy(da)); } finally{ ctx.catchStack.pop(); }
+      let cc=t.cc, out=t.cc==='no'?null:t.da;
+      s.catches.forEach(c=>{
+        ctx.scopes.push(new Map());
+        try{ const inner=daCopy(da); declareVar(ctx,c.name,{type:c.types.length===1?c.types[0]:null,isCatch:true},inner,true);
+          const r=cblock(c.body,ctx,inner); cc=ccOr(cc,r.cc); out=daMeet(out,r.cc==='no'?null:r.da); }
+        finally{ ctx.scopes.pop(); }
+      });
+      if(s.fin){ const f=cblock(s.fin,ctx,daCopy(da)); cc=ccAnd(cc,f.cc); out=f.cc==='no'?null:daUnion(out,f.da); }
+      return {cc,da:cc==='no'?null:out};
+    }
+    case 'throw': {
+      const t=cx(s.e,ctx,da);
+      const isCatchVar=s.e.k==='name'&&lookupVar(ctx,s.e.name)&&lookupVar(ctx,s.e.name).isCatch;
+      if(t&&!isCatchVar) needCatch(t,s.line,ctx);
+      return {cc:'no',da:null};
+    }
+    case 'return': {
+      if(s.e&&ctx.method.ret==='void') cerr(s.e.line||s.line,'incompatible types: unexpected return value');
+      if(s.e){ const t=cx(s.e,ctx,da); if(ctx.method.ret&&ctx.method.ret!=='void'){ const m=compat(ctx.method.ret,t); if(m) cerr(s.e.line||s.line,m); } }
+      return {cc:'no',da:null};
+    }
+    case 'brk': if(!ctx.loop&&!ctx.sw) cerr(s.line,'break outside switch or loop');
+      if(ctx.brk.length&&da) ctx.brk[ctx.brk.length-1].push(daCopy(da)); return {cc:'no',da:null};
+    case 'cont': if(!ctx.loop) cerr(s.line,'continue outside of loop');
+      return {cc:'no',da:null};
+  }
+  return done(da);
+}
+function checkAbstract(c){ // a normal class must write every abstract method it inherits
+  if(c.isAbstract) return;
+  const done=new Set();
+  for(let k=c;k;k=classes[k.parent]) k.methods.forEach(m=>{
+    const sig=m.name+'('+m.params.map(x=>x.type).join(',')+')';
+    if(m.body){ done.add(sig); return; }
+    if(!done.has(sig)) cerr(c.line,c.name+' is not abstract and does not override abstract method '+sig+' in '+k.name);
+  });
+}
+function checkProgram(list){
+  list.forEach(c=>{
+    checkAbstract(c);
+    c.fields.forEach(f=>{
+      if(!f.init) return;
+      const ctx={cls:c,method:{ret:'void',throws:[]},noExc:true,scopes:[new Map()],catchStack:[],brk:[],loop:0,sw:0};
+      const t=cx(f.init,ctx,new Set()); const m=compat(f.type,t); if(m) cerr(f.init.line,m);
+    });
+    [...c.methods,...c.ctors].forEach(m=>{
+      if(!m.body) return;
+      const ctx={cls:c,method:m,scopes:[new Map()],catchStack:[],brk:[],loop:0,sw:0}, da=new Set();
+      m.params.forEach(pa=>declareVar(ctx,pa.name,{type:pa.type,isFinal:!!pa.isFinal,isParam:true,hasInit:true},da,true));
+      const r=cblock(m.body,ctx,da);
+      if(m.name!=='<init>'&&m.ret!=='void'&&r.cc==='yes') cerr(m.body.endLine,'missing return statement');
+    });
+  });
+}
+
+function runProgram(src){
+  heap={}; nextId=1; frames=[]; out=''; snaps=[]; statics={}; classes={}; curLine=null;
+  const list=parse(tokenize(src));
+  list.forEach(c=>{
+    if(classes[c.name]) throw new Error('Class '+c.name+' is declared twice');
+    c.ftype={}; c.fields.forEach(f=>{ c.ftype[f.name]=f.type; });
+    classes[c.name]=c; statics[c.name]={};
+  });
+  NATIVE_EXC.forEach(([n,par])=>{ if(!classes[n]){ classes[n]={name:n,parent:par,native:true,isAbstract:false,fields:n==='Throwable'?[{name:'message',type:'String',isStatic:false,init:null}]:[],methods:[],ctors:[]}; statics[n]={}; } });
+  Object.values(classes).forEach(c=>resolveClass(c,new Set()));
+  try{ checkProgram(list); }catch(e){ if(e&&e.compile) throw e; /* checker unsure: let the program run */ }
+  let main=null, mainCls=null;
+  list.forEach(c=>c.methods.forEach(m=>{ if(m.name==='main'&&m.isStatic&&!main){ main=m; mainCls=c; } }));
+  if(!main) throw new Error('No main method found. Add: public static void main(String[] args)');
+  try{
+    list.forEach(c=>c.fields.filter(f=>f.isStatic).forEach(f=>{ statics[c.name][f.name]=defaultVal(f.type); }));
+    frames.push({label:'init',cls:'',thisId:null,scopes:[{}]});
+    list.forEach(c=>c.fields.filter(f=>f.isStatic&&f.init).forEach(f=>{ cf().cls=c.name; statics[c.name][f.name]=coerce(f.type,ev(f.init)); }));
+    frames.pop();
+    heap[0]={kind:'arr',elem:'String',items:[]};
+    invoke(mainCls,main,null,[R(0)],'main');
+    snap(null);
+  }catch(e){
+    if(e&&e.jerr) snaps[snaps.length-1].err=e.jerr;
+    else if(e&&e.jex!==undefined){ if(snaps.length&&snaps[snaps.length-1].out!==out){ try{ snap(curLine); }catch(_){} } const m=heap[e.jex].fields[msgKey(e.jex)]; snaps[snaps.length-1].err=heap[e.jex].cls+(m&&m.t!=='null'?': '+m.v:''); }
+    else if(e&&e.stop) snaps[snaps.length-1].err=e.stop;
+    else{
+      const msg='The visualizer could not run this code'+(e&&e.message?' ('+e.message+')':'')+'. It may use a Java feature that isn’t supported yet.';
+      if(snaps.length) snaps[snaps.length-1].err=msg; else throw new Error(msg);
+    }
+  }
+  return snaps;
+}
+</script>
+
+<script id="ui">
+const EXAMPLES=[
+`class Student {
+    String name;
+    int marks;
+
+    Student(String name, int marks) {
+        this.name = name;
+        this.marks = marks;
+    }
+
+    void addBonus(int bonus) {
+        marks = marks + bonus;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Student s1 = new Student("Ali", 70);
+        Student s2 = s1;
+        s2.addBonus(5);
+        Student s3 = new Student("Ahmad", 80);
+        System.out.println(s1.marks);
+    }
+}`,
+`public class Main {
+    public static void main(String[] args) {
+        int[] nums = {4, 7, 1};
+        int sum = 0;
+        for (int i = 0; i < nums.length; i++) {
+            sum = sum + nums[i];
+        }
+        System.out.println("Sum = " + sum);
+    }
+}`,
+`public class Main {
+    static void change(int x, int[] arr) {
+        x = 99;
+        arr[0] = 99;
+    }
+
+    public static void main(String[] args) {
+        int a = 5;
+        int[] b = {5, 5};
+        change(a, b);
+        System.out.println(a + " " + b[0]);
+    }
+}`,
+`abstract class Animal {
+    String name;
+    static int count = 0;
+
+    Animal(String name) {
+        this.name = name;
+        count++;
+    }
+
+    abstract String sound();
+
+    public String toString() {
+        return name + " says " + sound();
+    }
+}
+
+class Dog extends Animal {
+    Dog(String name) {
+        super(name);
+    }
+
+    String sound() {
+        return "Woof";
+    }
+}
+
+class Cat extends Animal {
+    int lives = 9;
+
+    Cat(String name) {
+        super(name);
+    }
+
+    String sound() {
+        return "Meow";
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Animal a = new Dog("Tommy");
+        Animal b = new Cat("Kitty");
+        System.out.println(a);
+        System.out.println(b);
+        System.out.println("Animals: " + Animal.count);
+    }
+}`,
+`import java.util.ArrayList;
+
+class Student {
+    String name;
+    int marks;
+
+    Student(String name, int marks) {
+        this.name = name;
+        this.marks = marks;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        ArrayList<Student> list = new ArrayList<>();
+        list.add(new Student("Ali", 60));
+        list.add(new Student("Dawar", 85));
+        list.add(new Student("Khan", 72));
+        list.remove(0);
+
+        int best = 0;
+        for (Student s : list) {
+            if (s.marks > best) {
+                best = s.marks;
+            }
+        }
+        System.out.printf("Size: %d, Best: %d%n", list.size(), best);
+    }
+}`,
+`class AgeException extends Exception {
+    AgeException(String message) {
+        super(message);
+    }
+}
+
+public class Main {
+    static void checkAge(int age) throws AgeException {
+        if (age < 18) {
+            throw new AgeException("Too young: " + age);
+        }
+        System.out.println("Welcome, age " + age);
+    }
+
+    public static void main(String[] args) {
+        int a = 10;
+        int b = 0;
+        try {
+            int result = a / b;
+            System.out.println(result);
+        } catch (ArithmeticException e) {
+            System.out.println("Cannot divide by zero");
+        } finally {
+            System.out.println("Program finished");
+        }
+
+        try {
+            checkAge(20);
+            checkAge(15);
+        } catch (AgeException e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+}`];
+
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let steps=[], cur=0;
+$('defs').innerHTML=Array.from({length:8},(_,k)=>'<marker id="ah'+k+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--c'+k+')"/></marker>').join('');
+
+$('src').value=EXAMPLES[0];
+$('ex').onchange=()=>{ $('src').value=EXAMPLES[+$('ex').value]; $('perr').hidden=true; };
+
+$('go').onclick=()=>{
+  const src=$('src').value; $('perr').hidden=true;
+  try{ steps=runProgram(src).slice(); steps.parents={}; Object.values(classes).forEach(c=>{ if(c.parent) steps.parents[c.name]=c.parent; }); }
+  catch(e){ $('perr').textContent=(e&&e.message)||String(e); $('perr').hidden=false; return; }
+  if(!steps.length){ $('perr').textContent='Nothing to run.'; $('perr').hidden=false; return; }
+  $('code').innerHTML=src.split('\n').map((l,i)=>'<div class="ln" data-n="'+(i+1)+'"><span class="no">'+(i+1)+'</span><span>'+esc(l||' ')+'</span></div>').join('');
+  $('slider').max=steps.length-1;
+  $('edit').hidden=true; $('view').hidden=false;
+  go(0);
+};
+$('editBtn').onclick=()=>{ $('view').hidden=true; $('edit').hidden=false; };
+$('back').onclick=()=>go(cur-1);
+$('next').onclick=()=>go(cur+1);
+$('slider').oninput=e=>go(+e.target.value);
+document.addEventListener('keydown',e=>{
+  if($('view').hidden) return;
+  if(e.key==='ArrowRight') go(cur+1);
+  if(e.key==='ArrowLeft') go(cur-1);
+});
+window.addEventListener('resize',()=>{ if(!$('view').hidden) drawArrows(); });
+
+function go(i){ cur=Math.max(0,Math.min(steps.length-1,i)); render(); }
+
+function fmt(x){ return Number.isInteger(x)?x.toFixed(1):String(x); }
+function cell(v,from){
+  switch(v.t){
+    case 'ref': return '<span class="dot" data-ref="'+v.v+'" data-from="'+from+'"></span>';
+    case 'String': return '"'+esc(v.v)+'"';
+    case 'char': return "'"+esc(v.v)+"'";
+    case 'null': return '<span class="nul">null</span>';
+    case 'unset': return '<span class="nul">?</span>';
+    case 'double': return fmt(v.v);
+    default: return esc(v.v);
+  }
+}
+function reach(s){
+  const seen=new Set(), q=[];
+  const add=v=>{ if(v&&v.t==='ref'&&!seen.has(v.v)){ seen.add(v.v); q.push(v.v); } };
+  s.frames.forEach(f=>{ if(f.thisId!=null) add({t:'ref',v:f.thisId}); f.vars.forEach(x=>add(x.val)); });
+  Object.values(s.statics).forEach(o=>Object.values(o).forEach(add));
+  while(q.length){ const h=s.heap[q.pop()]; if(!h) continue; (h.items||Object.values(h.fields)).forEach(add); }
+  return seen;
+}
+
+function render(){
+  const s=steps[cur], n=steps.length;
+  $('slider').value=cur; $('back').disabled=cur===0; $('next').disabled=cur===n-1;
+  $('info').textContent='Step '+(cur+1)+' of '+n+' · '+(s.err?'Stopped'+(s.line?' at line '+s.line:''):s.line?'About to run line '+s.line:'Program finished');
+  const box=$('code'); let target=null;
+  box.querySelectorAll('.ln').forEach(el=>{ const on=+el.dataset.n===s.line; el.classList.toggle('on',on); if(on) target=el; });
+  if(target) box.scrollTop=target.offsetTop-box.clientHeight/2+target.clientHeight/2;
+  $('codeHint').hidden=!(box.scrollWidth>box.clientWidth+2);
+
+  let st='';
+  s.frames.slice().reverse().forEach((f,i)=>{
+    let rows='';
+    if(f.thisId!=null) rows+='<div class="row"><span>this</span><span>'+cell({t:'ref',v:f.thisId},'stack')+'</span></div>';
+    f.vars.forEach(v=>{ rows+='<div class="row"><span class="vname">'+esc(v.name)+'<span class="vtype">'+esc(v.type)+'</span></span><span>'+cell(v.val,'stack')+'</span></div>'; });
+    st+='<div class="frame'+(i===0?' cur':'')+'"><div class="ft">'+esc(f.label)+'</div>'+(rows||'<div class="row"><span class="nul">no variables yet</span></div>')+'</div>';
+  });
+  if(!s.frames.length) st+='<div class="nul" style="font-size:13px">no active calls</div>';
+  const sk=Object.entries(s.statics).filter(([c,o])=>Object.keys(o).length);
+  if(sk.length){
+    let rows=''; sk.forEach(([c,o])=>Object.entries(o).forEach(([k,v])=>{ rows+='<div class="row"><span>'+esc(c+'.'+k)+'</span><span>'+cell(v,'stack')+'</span></div>'; }));
+    st+='<div class="frame"><div class="ft">static</div>'+rows+'</div>';
+  }
+  $('stack').innerHTML=st;
+
+  const seen=reach(s); let hp='';
+  Object.keys(s.heap).map(Number).sort((a,b)=>a-b).filter(id=>seen.has(id)).forEach(id=>{
+    const h=s.heap[id];
+    if(h.items){
+      const title=h.kind==='arr'?esc(h.elem)+'[ ]':'ArrayList'+(h.elem?esc('<'+h.elem+'>'):'');
+      hp+='<div class="obj" id="h'+id+'"><div class="ft">'+title+'<span class="ty">@'+id+'</span></div>'+
+        (h.items.length?'<div class="cells">'+h.items.map((v,i)=>'<div class="cell"><div class="i">'+i+'</div><div class="v">'+cell(v,'heap')+'</div></div>').join('')+'</div>':'<div class="row"><span class="nul">empty</span></div>')+'</div>';
+    } else {
+      let rows=''; Object.entries(h.fields).forEach(([k,v])=>{ rows+='<div class="row"><span>'+esc(k)+'</span><span>'+cell(v,'heap')+'</span></div>'; });
+      const par=steps.parents&&steps.parents[h.cls];
+      hp+='<div class="obj" id="h'+id+'"><div class="ft">'+esc(h.cls)+(par?'<span class="ty">extends '+esc(par)+'</span>':'')+'<span class="ty">@'+id+'</span></div>'+(rows||'<div class="row"><span class="nul">no fields</span></div>')+'</div>';
+    }
+  });
+  $('heap').innerHTML=hp||'<div class="nul" style="font-size:13px">no objects yet</div>';
+
+  $('out').textContent=s.out||'(nothing printed yet)';
+  const re=$('rerr'); if(s.err){ re.textContent=s.err; re.hidden=false; } else re.hidden=true;
+  drawArrows();
+}
+
+function drawArrows(){
+  const mem=$('mem'), box=mem.getBoundingClientRect(), svg=$('arrows');
+  svg.setAttribute('width',mem.scrollWidth); svg.setAttribute('height',mem.scrollHeight);
+  let d='';
+  mem.querySelectorAll('[data-ref]').forEach(dot=>{
+    const tgt=document.getElementById('h'+dot.dataset.ref); if(!tgt) return;
+    const k=(+dot.dataset.ref)%8, col='var(--c'+k+')';
+    dot.style.background=col; tgt.style.borderColor=col; tgt.firstChild.style.boxShadow='inset 4px 0 0 '+col;
+    const a=dot.getBoundingClientRect(), b=tgt.getBoundingClientRect();
+    const x1=a.left+a.width/2-box.left, y1=a.top+a.height/2-box.top;
+    const y2=b.top+Math.min(14,b.height/2)-box.top;
+    if(dot.dataset.from==='heap'){
+      const x2=b.right-box.left;
+      d+='<path d="M'+x1+' '+y1+' C'+(x1+40)+' '+y1+' '+(x2+40)+' '+y2+' '+x2+' '+y2+'" marker-end="url(#ah'+k+')" style="stroke:'+col+'"/>';
+    } else {
+      const x2=b.left-box.left;
+      d+='<path d="M'+x1+' '+y1+' C'+(x1+50)+' '+y1+' '+(x2-50)+' '+y2+' '+x2+' '+y2+'" marker-end="url(#ah'+k+')" style="stroke:'+col+'"/>';
+    }
+  });
+  $('paths').innerHTML=d;
+}
+</script>
+</body>
+</html>
