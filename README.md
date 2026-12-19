@@ -62,7 +62,7 @@ The highlighted line is the one about to run. Variables appear in the **Stack**,
 No install, no server. It's one file.
 
 ```bash
-https://github.com/suvad-x/java_visualizer.git
+suvad-x.github.io/java_visualizer/java.html
 ```
 
 Then open **`java.html`** in any browser. That's it.
